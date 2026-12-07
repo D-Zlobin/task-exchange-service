@@ -1,0 +1,2032 @@
+openapi: 3.1.0
+info:
+  title: Secreate — Emulator API (внешний контракт и консоль владельца)
+  version: 0.1.0
+  license:
+    name: Proprietary
+    identifier: Proprietary
+  description: |
+    Контракт эмулятора внешнего сервиса (артефакт WP-00-07). Содержит два независимых
+    контура, которые не смешивают управляющие и read-only операции:
+
+    - `/external-api/` — технический обмен основного backend с эмулятором и read-only
+      чтение внешних журналов. Все операции этого контура (включая все GET) требуют
+      сервисной аутентификации `X-Service-Token`; токен не привязан к браузерной
+      сессии и пользовательским ролям основного приложения.
+    - `/management/api/` — независимый управляющий API консоли владельца. Аутентификация
+      — серверная сессия в cookie `EMULATOR_OWNER_SESSION`, создаваемая входом владельца
+      и независимая от cookie `SECREATE_SESSION` основного приложения (кроме
+      `POST /management/api/auth/login`, который сессию создаёт).
+
+    Общие соглашения: тела JSON в нотации camelCase; времена в UTC, `format: date-time`;
+    внешние идентификаторы `businessTaskId`, `operationId`, `resultId` — UUID
+    (`type: string`, `format: uuid`), correlation ID — `correlationId` UUID; заголовок
+    `Idempotency-Key` (строка 1…255) принимается только на изменяющих операциях,
+    перечисленных в спецификации (создание исправленного результата и ручная доставка
+    результатов владельцем). Пагинация реестров: `page` (zero-based, default 0),
+    `size` (default 20, max 100); ответы содержат `content`, `page`, `size`,
+    `totalElements`, `totalPages`; параметр `sort` использует формат `createdAt,desc`.
+    Ошибки возвращаются как `ErrorResponse` (`timestamp`, `status`, `code`, `message`,
+    `path`, опциональные `fieldErrors`) без stack trace и секретов.
+
+    Схема `ResultMessage` идентична для callback `POST /api/integration/results`
+    основного приложения (см. `main-api.openapi.yaml`) и для ответа сверки
+    `GET /external-api/results`: callback и сверка несут одинаковую семантику результата.
+
+    Read-only представления `/external-api/` идентичны соответствующим представлениям
+    консоли владельца и предназначены для прозрачного проксирования основным backend
+    на пути `/api/external-service/` (оператор и руководитель читают внешние журналы
+    только через основное приложение).
+servers:
+  - url: /
+tags:
+  - name: external-exchange
+    description: >
+      Технический обмен основного backend с эмулятором и read-only чтение внешних
+      журналов. Все операции — только с сервисной аутентификацией X-Service-Token.
+  - name: management-console
+    description: >
+      Независимый управляющий API консоли владельца внешнего сервиса. Аутентификация —
+      серверная сессия cookie EMULATOR_OWNER_SESSION (кроме входа).
+
+# Сопоставление путей спецификации с операциями контракта для автоматической проверки
+# полноты (валидатор пакета WP-00-11). Каждая запись связывает источник спецификации,
+# метод и путь с operationId контракта.
+x-spec-coverage:
+  description: >
+    Покрытие спецификации: каждый путь из docs/spec/04-emulator-contract.md и раздела
+    «Владелец внешнего сервиса» docs/spec/03-users-and-api.md сопоставлен с операцией
+    контракта. Записи с source «WP-00-07 read-only extension» — технические read-only
+    пути, добавленные по решению WP-00-07 для основного backend.
+  items:
+    - source: docs/spec/04-emulator-contract.md §«Вызовы основного приложения»
+      method: post
+      path: /external-api/tasks
+      operationId: externalSubmitTask
+    - source: docs/spec/04-emulator-contract.md §«Вызовы основного приложения»
+      method: get
+      path: /external-api/results
+      operationId: externalGetReconciliationResults
+    - source: WP-00-07 read-only extension (решение координатора)
+      method: get
+      path: /external-api/results/journal
+      operationId: externalListResultsJournal
+    - source: docs/spec/04-emulator-contract.md §«Вызовы основного приложения»
+      method: get
+      path: /external-api/tasks/{businessTaskId}
+      operationId: externalGetTask
+    - source: WP-00-07 read-only extension
+      method: get
+      path: /external-api/state
+      operationId: externalGetServiceState
+    - source: WP-00-07 read-only extension
+      method: get
+      path: /external-api/tasks
+      operationId: externalListTasks
+    - source: WP-00-07 read-only extension
+      method: get
+      path: /external-api/operations
+      operationId: externalListOperations
+    - source: WP-00-07 read-only extension
+      method: get
+      path: /external-api/executions
+      operationId: externalListExecutions
+    - source: WP-00-07 read-only extension
+      method: get
+      path: /external-api/audit
+      operationId: externalListAudit
+    - source: docs/spec/03-users-and-api.md §«Владелец внешнего сервиса — API консоли»
+      method: post
+      path: /management/api/auth/login
+      operationId: managementLogin
+    - source: docs/spec/03-users-and-api.md §«Владелец внешнего сервиса — API консоли»
+      method: post
+      path: /management/api/auth/logout
+      operationId: managementLogout
+    - source: docs/spec/03-users-and-api.md §«Владелец внешнего сервиса — API консоли»
+      method: get
+      path: /management/api/me
+      operationId: managementGetMe
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/state
+      operationId: managementGetState
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/tasks
+      operationId: managementListTasks
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/tasks/{businessTaskId}
+      operationId: managementGetTask
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/operations
+      operationId: managementListOperations
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/executions
+      operationId: managementListExecutions
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/results
+      operationId: managementListResults
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: put
+      path: /management/api/scenario
+      operationId: managementSetScenario
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: post
+      path: /management/api/tasks/{businessTaskId}/results
+      operationId: managementCreateCorrectedResult
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: post
+      path: /management/api/results/release
+      operationId: managementReleaseResults
+    - source: docs/spec/04-emulator-contract.md §«Независимая консоль владельца»
+      method: get
+      path: /management/api/audit
+      operationId: managementListAudit
+
+paths:
+  # ---------------------------------------------------------------------------
+  # Технический обмен и read-only чтение для основного backend (/external-api/).
+  # Все операции контура — только с сервисной аутентификацией X-Service-Token.
+  # Изменяющих операций в этом контуре, кроме приёма задания (POST /tasks), нет:
+  # журналы операций, исполнений, результатов и аудита доступны только для чтения.
+  # ---------------------------------------------------------------------------
+  /external-api/tasks:
+    post:
+      operationId: externalSubmitTask
+      summary: Передать задание (businessTaskId, новый operationId, бизнес-поля)
+      description: >
+        Каждый входящий запрос создаёт отдельную запись операции во внешнем журнале
+        операций, даже если бизнес-задание уже исполнено. Бизнес-исполнение одного
+        `businessTaskId` выполняется не более одного раза независимо от числа
+        операций и от данных основной БД; счётчик исполнений эмулятора независим.
+        Уникальность `businessTaskId` обеспечивается ограничением БД эмулятора;
+        повторная доставка не создаёт новое задание и не повторяет бизнес-исполнение.
+        Подтверждение приёма (ответ 202) не является записью о фактическом исполнении.
+        Поведение определяется активным пресетом (см. `ScenarioPreset`):
+        `UNAVAILABLE` и первые три операции `THREE_TEMPORARY_FAILURES` — временная
+        ошибка 503 без начала исполнения; `PERMANENT_CONTENT_REJECTION` — отказ
+        валидации 422 до исполнения; `LOST_RESPONSE_AFTER_EXECUTION` — запрос
+        обрабатывается и результат сохраняется, но синхронный ответ не возвращается
+        (клиент получает таймаут); `DELAYED_RESULT_10S` — результат сохраняется сразу
+        и доставляется через 10 секунд; `MANUAL_RESULT_DELIVERY` — результат
+        сохраняется без callback до ручной доставки владельцем. Заголовок
+        `Idempotency-Key` не используется: однократность `businessTaskId` и раздельный
+        `operationId` на каждую отправку определяют семантику доставки. Внешнее задание
+        создаётся при первом корректно идентифицированном контакте — включая временную
+        ошибку 503 — и остаётся в состоянии `NOT_ACCEPTED` до подтверждения приёма.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitExternalTaskRequest'
+      responses:
+        '202':
+          description: >
+            Операция принята и записана во внешнем журнале операций. Это подтверждение
+            приёма, а не запись о фактическом исполнении.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitExternalTaskResponse'
+        '400':
+          description: Повреждённый запрос, тело не соответствует схеме.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            Постоянный отказ валидации содержимого до исполнения (пресет
+            `PERMANENT_CONTENT_REJECTION`) либо ошибка валидации обязательных полей.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: >
+            Временная ошибка внешнего сервиса: пресет `UNAVAILABLE` либо первые три
+            операции пресета `THREE_TEMPORARY_FAILURES`. Исполнение не начинается;
+            основной backend применяет правила повторов временных ошибок.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      operationId: externalListTasks
+      summary: Прочитать реестр внешних заданий (read-only)
+      description: >
+        Техническая read-only операция для основного backend: реестр внешних заданий
+        эмулятора с поиском по `businessTaskId`, фильтром по внешнему состоянию и
+        пагинацией. Семантика строк совпадает с реестром консоли владельца.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TasksQuery'
+        - $ref: '#/components/parameters/TasksStatus'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortTasks'
+      responses:
+        '200':
+          description: Страница реестра внешних заданий.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalTasksPage'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/tasks/{businessTaskId}:
+    get:
+      operationId: externalGetTask
+      summary: Сопоставить внешнее состояние и факт исполнения (read-only)
+      description: >
+        Техническая read-only операция для основного backend: внешнее представление
+        задания (бизнес-поля только для чтения) и независимый факт бизнес-исполнения
+        (не более одного исполнения на `businessTaskId`). Идентична карточке задания
+        консоли владельца.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BusinessTaskIdPath'
+      responses:
+        '200':
+          description: Внешнее представление задания и факт исполнения.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalTaskDetail'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Задание с указанным businessTaskId не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/results:
+    get:
+      operationId: externalGetReconciliationResults
+      summary: Забрать результаты для периодической сверки (монотонный int64-курсор)
+      description: >
+        Периодическая сверка забирает пропущенные результаты курсорной выборкой по
+        монотонному int64 `sequence`, присвоенному каждому внешнему результату в
+        журнале эмулятора. Параметр `after` — уже обработанный `sequence` (значение,
+        сохранённое основной БД после предыдущей сверки); возвращаются результаты
+        со `sequence > after` в порядке возрастания `sequence`. Ответ содержит
+        `nextCursor` — значение `sequence`, с которого начинается следующая выборка
+        (при пустой выборке равен переданному `after`). Элементы используют схему
+        `ResultMessage`, идентичную payload callback `POST /api/integration/results`
+        основного приложения: сверка и callback несут одинаковую семантику результата.
+        `sequence` относится к внешнему результату и назначается эмулятором; фактическое
+        `receivedAt` в основной БД — отдельный факт получения основным приложением и в
+        эту схему не входит. Удержанные (`LOST_RESPONSE_AFTER_EXECUTION`) и отложенные
+        (`DELAYED_RESULT_10S`, `MANUAL_RESULT_DELIVERY`) результаты доступны сверке
+        независимо от доставки callback. Журнальное представление результатов и попыток
+        доставки для прозрачного прокси основного backend — `GET /external-api/results/journal`.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - name: after
+          in: query
+          description: >
+            Уже обработанный монотонный `sequence` (int64). Возвращаются результаты
+            со `sequence > after`. Если не передан, выборка начинается с начала журнала.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          description: Максимальное число результатов в выборке (порядок — возрастание `sequence`).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+      responses:
+        '200':
+          description: >
+            Результаты после обработанного курсора и значение `nextCursor` для
+            следующей сверки.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationResultsResponse'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/results/journal:
+    get:
+      operationId: externalListResultsJournal
+      summary: Прочитать журнал результатов и попыток доставки (read-only)
+      description: >
+        Техническая read-only операция для основного backend: журнальное представление
+        исходящих результатов — первичные и исправленные результаты, дубли, задержки
+        и попытки доставки с монотонным `sequence`. Схема строк идентична реестру
+        `GET /management/api/results` консоли владельца: основной backend использует
+        этот путь как прозрачный прокси для `/api/external-service/results`.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResultsBusinessTaskId'
+        - $ref: '#/components/parameters/ResultsOutcome'
+        - $ref: '#/components/parameters/ResultsSource'
+        - $ref: '#/components/parameters/ResultsDeliveryStatus'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortResults'
+      responses:
+        '200':
+          description: Страница журнала результатов и их доставки.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalResultsJournalPage'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/state:
+    get:
+      operationId: externalGetServiceState
+      summary: Прочитать активный пресет и независимые счётчики (read-only)
+      description: >
+        Техническая read-only операция для основного backend: активный фиксированный
+        пресет поведения и независимые счётчики эмулятора (принято заданий, получено
+        операций, фактически исполнено, ожидает доставки результатов). Счётчики
+        ведёт эмулятор самостоятельно и не зависит от данных основной БД.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      responses:
+        '200':
+          description: Активный пресет и независимые счётчики.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmulatorStateView'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/operations:
+    get:
+      operationId: externalListOperations
+      summary: Прочитать внешний журнал входящих операций (read-only)
+      description: >
+        Техническая read-only операция для основного backend: отдельная запись с
+        `operationId` на каждую доставку (включая повторы одного `businessTaskId`).
+        Семантика строк совпадает с журналом консоли владельца.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsBusinessTaskId'
+        - $ref: '#/components/parameters/OperationsOutcome'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortOperations'
+      responses:
+        '200':
+          description: Страница внешнего журнала входящих операций.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalOperationsPage'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/executions:
+    get:
+      operationId: externalListExecutions
+      summary: Прочитать независимый журнал бизнес-исполнений (read-only)
+      description: >
+        Техническая read-only операция для основного backend: фактические бизнес-исполнения
+        эмулятора. На один `businessTaskId` существует не более одной записи исполнения;
+        журнал нельзя изменить через API ни одной ролью.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ExecutionsBusinessTaskId'
+        - $ref: '#/components/parameters/ExecutionsOutcome'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortExecutions'
+      responses:
+        '200':
+          description: Страница независимого журнала бизнес-исполнений.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalExecutionsPage'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /external-api/audit:
+    get:
+      operationId: externalListAudit
+      summary: Прочитать внешний аудит действий владельца (read-only)
+      description: >
+        Техническая read-only операция для основного backend: внешний аудит отражает
+        и ручные действия владельца (`actorKind: USER` — смена пресета, создание
+        исправленного результата, ручная доставка), и автоматические доставки
+        результатов (`actorKind: SYSTEM` — callback по правилам активного пресета).
+        Записи содержат автора, время, пресет и ссылки на результаты. Основной backend
+        не участвует в записях внешнего аудита и не может подменить их авторство;
+        аудит доступен только для чтения.
+      tags:
+        - external-exchange
+      security:
+        - ServiceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AuditAction'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortAudit'
+      responses:
+        '200':
+          description: Страница внешнего аудита действий владельца.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalAuditPage'
+        '401':
+          description: Отсутствует или неверен сервисный токен X-Service-Token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ---------------------------------------------------------------------------
+  # Независимая консоль владельца (/management/api/).
+  # Аутентификация — серверная сессия cookie EMULATOR_OWNER_SESSION. Оператор и
+  # руководитель основного приложения этот контур не используют. Журналы операций,
+  # исполнений, результатов и аудита доступны владельцу только для чтения: API не
+  # предоставляет операций их изменения.
+  # ---------------------------------------------------------------------------
+  /management/api/auth/login:
+    post:
+      operationId: managementLogin
+      summary: Войти в независимую консоль владельца
+      description: >
+        Демонстрационный вход владельца по отдельному логину и паролю эмулятора.
+        Создаёт серверную сессию консоли (cookie `EMULATOR_OWNER_SESSION`, HttpOnly).
+        Основное приложение, его backend и БД для работы консоли не требуются.
+      tags:
+        - management-console
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnerLoginRequest'
+      responses:
+        '200':
+          description: Вход выполнен, серверная сессия создана.
+          headers:
+            Set-Cookie:
+              description: >
+                Устанавливает cookie `EMULATOR_OWNER_SESSION` с идентификатором
+                серверной сессии владельца (HttpOnly; параметры — на стороне сервера).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerView'
+        '400':
+          description: Ошибка валидации обязательных полей входа.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Неверные логин или пароль владельца.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/auth/logout:
+    post:
+      operationId: managementLogout
+      summary: Завершить серверную сессию владельца
+      description: >
+        Завершает текущую сессию владельца и аннулирует cookie `EMULATOR_OWNER_SESSION`.
+        Завершение сессии — отдельное действие консоли, не связанное с выходами
+        внутренних ролей основного приложения.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      responses:
+        '204':
+          description: Сессия завершена (или отсутствовала — успешный no-op).
+        '401':
+          description: Невалидная сессия владельца.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/me:
+    get:
+      operationId: managementGetMe
+      summary: Получить текущего владельца
+      description: Возвращает учётные данные текущей сессии владельца консоли.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      responses:
+        '200':
+          description: Текущий владелец.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnerView'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/state:
+    get:
+      operationId: managementGetState
+      summary: Получить активный пресет и независимые счётчики
+      description: >
+        Сводная панель эмулятора: активный фиксированный пресет и независимые счётчики
+        (принято заданий, получено операций, фактически исполнено, ожидает доставки
+        результатов). Счётчики не зависят от основной БД.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      responses:
+        '200':
+          description: Активный пресет и независимые счётчики.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmulatorStateView'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/tasks:
+    get:
+      operationId: managementListTasks
+      summary: Получить реестр внешних заданий
+      description: >
+        Реестр внешних заданий с поиском по `businessTaskId`, фильтром по внешнему
+        состоянию и пагинацией. Семантика строк совпадает с техническим read-only
+        реестром основного backend.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/TasksQuery'
+        - $ref: '#/components/parameters/TasksStatus'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortTasks'
+      responses:
+        '200':
+          description: Страница реестра внешних заданий.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalTasksPage'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/tasks/{businessTaskId}:
+    get:
+      operationId: managementGetTask
+      summary: Получить внешнее представление задания
+      description: >
+        Карточка внешнего задания: состояние приёма и фактический исход исполнения
+        без внутреннего статуса очереди основного приложения. Идентична read-only
+        карточке технического API.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/BusinessTaskIdPath'
+      responses:
+        '200':
+          description: Внешнее представление задания и факт исполнения.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalTaskDetail'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Задание с указанным businessTaskId не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/operations:
+    get:
+      operationId: managementListOperations
+      summary: Получить журнал всех входящих операций
+      description: >
+        Журнал входящих операций: отдельная запись с новым `operationId` на каждую
+        доставку, включая повторы одного `businessTaskId`. Только для чтения.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/OperationsBusinessTaskId'
+        - $ref: '#/components/parameters/OperationsOutcome'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortOperations'
+      responses:
+        '200':
+          description: Страница журнала входящих операций.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalOperationsPage'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/executions:
+    get:
+      operationId: managementListExecutions
+      summary: Получить независимый журнал фактических исполнений
+      description: >
+        Независимый журнал бизнес-исполнений: на один `businessTaskId` — не более
+        одной записи. Журнал нельзя редактировать из UI или API. Только для чтения.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/ExecutionsBusinessTaskId'
+        - $ref: '#/components/parameters/ExecutionsOutcome'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortExecutions'
+      responses:
+        '200':
+          description: Страница независимого журнала исполнений.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalExecutionsPage'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/results:
+    get:
+      operationId: managementListResults
+      summary: Получить результаты, задержки и попытки доставки
+      description: >
+        Журнал исходящих результатов: первичные и исправленные результаты, дубли,
+        задержки (отложенная доставка, удержанный callback) и попытки доставки с
+        монотонным `sequence` результата. Только для чтения; доставка выполняется
+        операцией `POST /management/api/results/release`.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/ResultsBusinessTaskId'
+        - $ref: '#/components/parameters/ResultsOutcome'
+        - $ref: '#/components/parameters/ResultsSource'
+        - $ref: '#/components/parameters/ResultsDeliveryStatus'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortResults'
+      responses:
+        '200':
+          description: Страница журнала результатов и их доставки.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalResultsPage'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/scenario:
+    put:
+      operationId: managementSetScenario
+      summary: Выбрать один фиксированный пресет поведения
+      description: >
+        Глобально выбирает один из восьми фиксированных пресетов (см. `ScenarioPreset`
+        с точным поведением каждого значения). Пресет применяется к новым входящим
+        операциям, сохраняется в БД эмулятора и отображается в консоли. Смена пресета
+        не редактирует прошлые операции, исполнения и результаты и не отменяет уже
+        запланированные события; они остаются видимыми в журналах. `UNAVAILABLE`
+        моделирует отказ внешнего API, но не выключает эмулятор и консоль. Смена
+        пресета попадает во внешний аудит (`SCENARIO_CHANGED`) с автором и временем.
+        `Idempotency-Key` спецификацией для этой операции не требуется.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetScenarioRequest'
+      responses:
+        '200':
+          description: Пресет обновлён; возвращается новое состояние эмулятора.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmulatorStateView'
+        '400':
+          description: Тело запроса не соответствует схеме.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/tasks/{businessTaskId}/results:
+    post:
+      operationId: managementCreateCorrectedResult
+      summary: Создать исправленный результат с новым resultId
+      description: >
+        Создаёт исправленный результат для существующего задания после завершённого
+        успешного или неуспешного бизнес-исполнения: новый исход, payload и явный
+        `occurredAt` (он может быть раньше предыдущего сообщения, чтобы воспроизвести
+        задержанный результат). Эмулятор создаёт новую запись с новым `resultId`;
+        прежние результаты и журнал исполнения не изменяются. Исправленный результат —
+        новое внешнее сообщение, а не повторное бизнес-исполнение: счётчик исполнений
+        не увеличивается. В пресете `MANUAL_RESULT_DELIVERY` сообщение остаётся
+        ожидающим доставки до ручной доставки; в остальных пресетах применяется их
+        обычное правило доставки. Создание результата попадает во внешний аудит
+        (`CORRECTED_RESULT_CREATED`) с автором и временем. Принимает `Idempotency-Key`:
+        двойной клик с тем же ключом возвращает ранее созданный результат без второй
+        записи.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/BusinessTaskIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCorrectedResultRequest'
+      responses:
+        '201':
+          description: >
+            Исправленный результат создан новой записью с новым `resultId`;
+            бизнес-исполнение не повторялось.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedResultView'
+        '400':
+          description: Тело запроса не соответствует схеме.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Задание с указанным businessTaskId не найдено.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: >
+            Бизнес-исполнение задания ещё не завершено: исправленный результат
+            допускается только после завершённого успешного или неуспешного исполнения.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/results/release:
+    post:
+      operationId: managementReleaseResults
+      summary: Доставить упорядоченный список выбранных resultId
+      description: >
+        Доставляет выбранные результаты в основное приложение строго в указанном
+        порядке. Намеренный повтор одного `resultId` в разных командах доставки
+        разрешён и воспроизводит дубль — это сознательное исключение из общего
+        правила однократности ключа; повтор `resultId` внутри одной команды также
+        допустим и доставляет дубль. Принимает `Idempotency-Key`: двойной клик с тем
+        же ключом возвращает исходный результат без дополнительной доставки.
+        Команда валидируется целиком до начала доставки: если хотя бы один `resultId`
+        неизвестен или не подлежит доставке, команда отклоняется (422) без частичной
+        доставки. Каждая доставка попадает во внешний аудит (`RESULTS_RELEASED`) с
+        автором, временем и списком доставленных результатов.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseResultsRequest'
+      responses:
+        '200':
+          description: Результаты доставлены в указанном порядке.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseResultsResponse'
+        '400':
+          description: Тело запроса не соответствует схеме.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: >
+            Хотя бы один `resultId` неизвестен или не подлежит доставке; команда
+            отклонена целиком, доставка не выполнялась.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /management/api/audit:
+    get:
+      operationId: managementListAudit
+      summary: Получить внешний аудит действий владельца
+      description: >
+        Внешний аудит отражает и ручные действия владельца (`actorKind: USER`), и
+        автоматические доставки результатов (`actorKind: SYSTEM` — callback по правилам
+        активного пресета): автор, время, пресет и ссылки на созданные или доставленные
+        результаты. Основной backend не участвует в записях внешнего аудита и не может
+        подменить их авторство. Только для чтения.
+      tags:
+        - management-console
+      security:
+        - OwnerSession: []
+      parameters:
+        - $ref: '#/components/parameters/AuditAction'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortAudit'
+      responses:
+        '200':
+          description: Страница внешнего аудита действий владельца.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalAuditPage'
+        '401':
+          description: Сессия отсутствует, просрочена или недействительна.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    ServiceAuth:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+      description: >
+        Сервисный токен технической аутентификации между основным backend и
+        эмулятором. Не привязан к браузерной сессии и пользовательским ролям
+        основного приложения; действует на всех операциях `/external-api/`.
+        Реальный секрет в документации не приводится — здесь зафиксировано только
+        имя заголовка.
+    OwnerSession:
+      type: apiKey
+      in: cookie
+      name: EMULATOR_OWNER_SESSION
+      description: >
+        Серверная сессия владельца независимой консоли эмулятора. Создаётся входом
+        `POST /management/api/auth/login`, завершается `POST /management/api/auth/logout`.
+        Независима от cookie `SECREATE_SESSION` основного приложения.
+  parameters:
+    BusinessTaskIdPath:
+      name: businessTaskId
+      in: path
+      required: true
+      description: Стабильный бизнес-идентификатор задания (UUID), неизменный на всю жизнь задания.
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >
+        Ключ идемпотентности управляющего действия (строка 1…255). Повтор запроса с
+        тем же ключом возвращает ранее зафиксированный результат без второго
+        изменения; намеренное новое действие требует нового ключа.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    PageNumber:
+      name: page
+      in: query
+      description: Номер страницы, zero-based.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    PageSize:
+      name: size
+      in: query
+      description: Размер страницы.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    SortTasks:
+      name: sort
+      in: query
+      description: >
+        Сортировка в формате `createdAt,desc`. Доступные поля: `createdAt`,
+        `businessTaskId`, `status`.
+      schema:
+        type: string
+        default: createdAt,desc
+    SortOperations:
+      name: sort
+      in: query
+      description: >
+        Сортировка в формате `receivedAt,desc`. Доступные поля: `receivedAt`,
+        `operationId`, `businessTaskId`.
+      schema:
+        type: string
+        default: receivedAt,desc
+    SortExecutions:
+      name: sort
+      in: query
+      description: >
+        Сортировка в формате `occurredAt,desc`. Доступные поля: `occurredAt`,
+        `executionId`, `businessTaskId`.
+      schema:
+        type: string
+        default: occurredAt,desc
+    SortResults:
+      name: sort
+      in: query
+      description: >
+        Сортировка в формате `sequence,desc`. Доступные поля: `sequence`,
+        `occurredAt`, `resultId`.
+      schema:
+        type: string
+        default: sequence,desc
+    SortAudit:
+      name: sort
+      in: query
+      description: >
+        Сортировка в формате `occurredAt,desc`. Доступные поля: `occurredAt`,
+        `auditId`, `actor`.
+      schema:
+        type: string
+        default: occurredAt,desc
+    TasksQuery:
+      name: query
+      in: query
+      description: Поиск по businessTaskId (частичное совпадение строкового представления UUID).
+      schema:
+        type: string
+    TasksStatus:
+      name: status
+      in: query
+      description: Фильтр по внешнему состоянию задания.
+      schema:
+        $ref: '#/components/schemas/ExternalTaskStatus'
+    OperationsBusinessTaskId:
+      name: businessTaskId
+      in: query
+      description: Фильтр по businessTaskId задания.
+      schema:
+        type: string
+        format: uuid
+    OperationsOutcome:
+      name: outcome
+      in: query
+      description: Фильтр по исходу операции.
+      schema:
+        $ref: '#/components/schemas/OperationOutcome'
+    ExecutionsBusinessTaskId:
+      name: businessTaskId
+      in: query
+      description: Фильтр по businessTaskId задания.
+      schema:
+        type: string
+        format: uuid
+    ExecutionsOutcome:
+      name: outcome
+      in: query
+      description: Фильтр по исходу исполнения.
+      schema:
+        $ref: '#/components/schemas/ExecutionOutcome'
+    ResultsBusinessTaskId:
+      name: businessTaskId
+      in: query
+      description: Фильтр по businessTaskId задания.
+      schema:
+        type: string
+        format: uuid
+    ResultsOutcome:
+      name: outcome
+      in: query
+      description: Фильтр по исходу результата.
+      schema:
+        $ref: '#/components/schemas/ResultOutcome'
+    ResultsSource:
+      name: source
+      in: query
+      description: Фильтр по происхождению результата.
+      schema:
+        $ref: '#/components/schemas/ResultSource'
+    ResultsDeliveryStatus:
+      name: deliveryStatus
+      in: query
+      description: Фильтр по состоянию доставки результата.
+      schema:
+        $ref: '#/components/schemas/DeliveryStatus'
+    AuditAction:
+      name: action
+      in: query
+      description: Фильтр по типу действия владельца.
+      schema:
+        $ref: '#/components/schemas/AuditAction'
+  schemas:
+    # ------------------------------------------------------------------
+    # Перечисления
+    # ------------------------------------------------------------------
+    ScenarioPreset:
+      type: string
+      description: >
+        Фиксированные пресеты поведения эмулятора (docs/spec/04-emulator-contract.md
+        §«Фиксированные пресеты»). Одновременно активен один пресет; он глобален для
+        новых входящих операций, сохраняется в БД эмулятора и отображается в консоли.
+        Смена пресета не редактирует прошлые операции, исполнения и результаты и не
+        отменяет уже запланированные события. `UNAVAILABLE` моделирует отказ внешнего
+        API, но не выключает эмулятор и консоль. Точное поведение каждого пресета:
+        `NORMAL` — задание принимается и успешно исполняется один раз, результат
+        автоматически доставляется без дублей в обычном порядке;
+        `UNAVAILABLE` — POST /external-api/tasks возвращает временную ошибку 503,
+        исполнение не начинается; консоль остаётся доступной;
+        `THREE_TEMPORARY_FAILURES` — первые три операции каждого business_task_id
+        получают временную ошибку 503, следующая операция обрабатывается по NORMAL;
+        счётчики сохраняются;
+        `LOST_RESPONSE_AFTER_EXECUTION` — запрос обрабатывается и результат
+        сохраняется, но синхронный ответ не возвращается и основной клиент получает
+        таймаут; повторы имеют новые operation_id, но не повторяют исполнение. Пока
+        пресет активен, callback удерживается, а результат доступен сверке; после
+        выбора NORMAL отложенный callback доставляется автоматически;
+        `PERMANENT_CONTENT_REJECTION` — задание отклоняется с ошибкой валидации 422
+        до исполнения;
+        `EXECUTION_FAILURE` — задание принимается, одно бизнес-исполнение завершается
+        ошибкой, результат с ошибкой доставляется;
+        `DELAYED_RESULT_10S` — задание успешно исполняется, результат сохраняется
+        сразу и автоматически доставляется через 10 секунд;
+        `MANUAL_RESULT_DELIVERY` — результат сохраняется без callback; владелец
+        выбирает и доставляет result_id вручную в произвольном порядке, включая
+        повтор одного идентификатора.
+      enum:
+        - NORMAL
+        - UNAVAILABLE
+        - THREE_TEMPORARY_FAILURES
+        - LOST_RESPONSE_AFTER_EXECUTION
+        - PERMANENT_CONTENT_REJECTION
+        - EXECUTION_FAILURE
+        - DELAYED_RESULT_10S
+        - MANUAL_RESULT_DELIVERY
+    ExternalTaskStatus:
+      type: string
+      description: >
+        Внешнее состояние задания в эмуляторе (без внутреннего статуса очереди основного
+        приложения). Задание создаётся при первом корректно идентифицированном контакте
+        (включая временную ошибку 503) и остаётся `NOT_ACCEPTED` до подтверждения приёма.
+        Значения: `NOT_ACCEPTED` — контакт зафиксирован, приём не подтверждён;
+        `ACCEPTED` — задание принято, бизнес-исполнение не завершено;
+        `REJECTED_CONTENT` — постоянный отказ валидации содержимого до исполнения;
+        `EXECUTION_SUCCEEDED` — завершено успешное бизнес-исполнение;
+        `EXECUTION_FAILED` — завершено бизнес-исполнение с ошибкой.
+      enum:
+        - NOT_ACCEPTED
+        - ACCEPTED
+        - REJECTED_CONTENT
+        - EXECUTION_SUCCEEDED
+        - EXECUTION_FAILED
+    OperationOutcome:
+      type: string
+      description: >
+        Исход обработки входящей операции эмулятором: `TEMPORARY_ERROR` — временная
+        ошибка 503 без начала исполнения (пресеты `UNAVAILABLE`,
+        `THREE_TEMPORARY_FAILURES`); `PERMANENT_REJECTION` — постоянный отказ валидации
+        содержимого 422 до исполнения (`PERMANENT_CONTENT_REJECTION`); `ACCEPTED` —
+        операция принята. Запись операции создаётся на каждый корректно
+        идентифицированный контакт, включая временную ошибку 503.
+      enum:
+        - ACCEPTED
+        - TEMPORARY_ERROR
+        - PERMANENT_REJECTION
+    ExecutionOutcome:
+      type: string
+      description: Исход фактического бизнес-исполнения.
+      enum:
+        - SUCCESS
+        - FAILURE
+    ResultOutcome:
+      type: string
+      description: Исход внешнего сообщения результата.
+      enum:
+        - SUCCESS
+        - FAILURE
+    ResultSource:
+      type: string
+      description: 'Происхождение результата: исход бизнес-исполнения или исправленная запись владельца.'
+      enum:
+        - EXECUTION
+        - CORRECTED
+    DeliveryStatus:
+      type: string
+      description: >
+        Состояние доставки результата: `SCHEDULED_DELAY` — запланирована отложенная
+        автоматическая доставка (DELAYED_RESULT_10S); `HELD` — callback удержан
+        пресетом LOST_RESPONSE_AFTER_EXECUTION и будет доставлен автоматически после
+        выбора NORMAL; `PENDING` — ожидает ручной доставки (MANUAL_RESULT_DELIVERY)
+        или первой попытки; `DELIVERED` — доставлен (повторные доставки одного
+        `resultId` увеличивают счётчик попыток и воспроизводят дубль).
+      enum:
+        - PENDING
+        - SCHEDULED_DELAY
+        - HELD
+        - DELIVERED
+    AuditAction:
+      type: string
+      description: >
+        Тип записи внешнего аудита: `SCENARIO_CHANGED` — смена пресета владельцем;
+        `CORRECTED_RESULT_CREATED` — создание исправленного результата владельцем;
+        `RESULTS_RELEASED` — ручная доставка результатов владельцем;
+        `RESULT_DELIVERED` — автоматическая доставка результата (callback по правилам
+        активного пресета), автор SYSTEM.
+      enum:
+        - SCENARIO_CHANGED
+        - CORRECTED_RESULT_CREATED
+        - RESULTS_RELEASED
+        - RESULT_DELIVERED
+    AuditActorKind:
+      type: string
+      description: >
+        Вид автора записи внешнего аудита: `USER` — ручные действия владельца
+        (смена пресета, создание исправленного результата, ручная доставка);
+        `SYSTEM` — автоматические доставки результатов (callback по правилам
+        активного пресета).
+      enum:
+        - USER
+        - SYSTEM
+    # ------------------------------------------------------------------
+    # Технический обмен (/external-api/)
+    # ------------------------------------------------------------------
+    SubmitExternalTaskRequest:
+      type: object
+      required:
+        - businessTaskId
+        - operationId
+        - title
+        - description
+      properties:
+        businessTaskId:
+          type: string
+          format: uuid
+          description: >
+            Стабильный бизнес-идентификатор задания. Создаётся основным backend один
+            раз и не меняется на всю жизнь задания, включая все повторные доставки.
+            Уникальность обеспечивается ограничением БД эмулятора.
+        operationId:
+          type: string
+          format: uuid
+          description: >
+            Новый технический идентификатор на каждую физическую отправку
+            (автоматическую, ручной retry, повторную доставку после потери ответа).
+            Стабильный `businessTaskId` при этом сохраняется.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Название задания (обязательно, 1…255 символов).
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Описание задания (обязательно, 1…4000 символов).
+        correlationId:
+          type: string
+          format: uuid
+          description: >
+            Техническая корреляция запроса с журналами основного backend (не бизнес-ключ).
+            Не идентифицирует задание, операцию или результат.
+      additionalProperties: false
+    SubmitExternalTaskResponse:
+      type: object
+      required:
+        - businessTaskId
+        - operationId
+        - status
+      properties:
+        businessTaskId:
+          type: string
+          format: uuid
+        operationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - ACCEPTED
+          description: >
+            Подтверждение приёма операции. Это не запись о фактическом исполнении
+            и не пользовательский статус успеха.
+      additionalProperties: false
+    ResultMessage:
+      type: object
+      required:
+        - resultId
+        - businessTaskId
+        - source
+        - outcome
+        - occurredAt
+        - sequence
+      properties:
+        resultId:
+          type: string
+          format: uuid
+          description: >
+            Идентификатор содержимого результата. Первичный и исправленный результаты
+            получают разные `resultId`; намеренная повторная доставка сохраняет прежний
+            `resultId` и создаёт отдельную запись получения-дубля.
+        businessTaskId:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/ResultSource'
+        operationId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: >
+            Операция, породившая исходный результат (`source = EXECUTION`). Для
+            исправленного результата (`source = CORRECTED`) новой операции нет —
+            значение равно null.
+        outcome:
+          $ref: '#/components/schemas/ResultOutcome'
+        payload:
+          type: object
+          description: Содержимое успешного результата (произвольный JSON).
+        errorMessage:
+          type: string
+          description: >
+            Понятное пользовательское сообщение об ошибке исполнения без stack trace,
+            технических секретов и внутренних деталей обмена.
+        occurredAt:
+          type: string
+          format: date-time
+          description: Время наступления исхода по эмулятору (UTC).
+        sequence:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            Монотонный int64-порядок внешнего результата в журнале эмулятора.
+            Назначается эмулятором и используется как курсор сверки. Фактическое
+            `receivedAt` в основной БД — отдельный факт получения основным
+            приложением и в эту схему не входит.
+        correlationId:
+          type: string
+          format: uuid
+          description: >
+            Техническая корреляция доставки результата (не бизнес-ключ): связывает
+            запись доставки с техническими журналами, если используется.
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              outcome:
+                const: SUCCESS
+            required:
+              - outcome
+          then:
+            required:
+              - payload
+            properties:
+              payload:
+                type: object
+        - if:
+            properties:
+              outcome:
+                const: FAILURE
+            required:
+              - outcome
+          then:
+            required:
+              - errorMessage
+            properties:
+              errorMessage:
+                type: string
+      description: >
+        Каноническая схема внешнего сообщения результата. Она идентична для callback
+        `POST /api/integration/results` основного приложения и для элементов ответа
+        сверки `GET /external-api/results`: callback и сверка несут одинаковую
+        семантику результата. `source` обязателен: `EXECUTION` — исход бизнес-исполнения,
+        `CORRECTED` — исправленная запись владельца без повторного бизнес-исполнения.
+        `operationId` равен null для `CORRECTED`. Фактическое `receivedAt` основной БД —
+        отдельный факт получения и в эту схему не входит.
+    ReconciliationResultsResponse:
+      type: object
+      required:
+        - items
+        - nextCursor
+        - hasMore
+      properties:
+        items:
+          type: array
+          description: Результаты со `sequence > after` в порядке возрастания `sequence`.
+          items:
+            $ref: '#/components/schemas/ResultMessage'
+        nextCursor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            Значение `sequence`, с которого начинается следующая выборка (при пустой
+            выборке равен переданному `after`). Основная БД сохраняет его как
+            обработанный курсор сверки.
+        hasMore:
+          type: boolean
+          description: Признак наличия результатов за пределами текущей выборки.
+      additionalProperties: false
+    ExternalTaskSummary:
+      type: object
+      required:
+        - businessTaskId
+        - title
+        - createdAt
+        - status
+        - operationsTotal
+        - executionsTotal
+      properties:
+        businessTaskId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          description: Время создания записи задания в эмуляторе (UTC).
+        status:
+          $ref: '#/components/schemas/ExternalTaskStatus'
+        operationsTotal:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Число записанных входящих операций по заданию.
+        executionsTotal:
+          type: integer
+          minimum: 0
+          maximum: 1
+          description: Независимый счётчик бизнес-исполнений (не более одного на businessTaskId).
+      additionalProperties: false
+    ExternalTaskDetail:
+      type: object
+      required:
+        - businessTaskId
+        - title
+        - description
+        - createdAt
+        - status
+        - operationsTotal
+        - executionsTotal
+        - execution
+      properties:
+        businessTaskId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          description: Время создания записи задания в эмуляторе (UTC).
+        status:
+          $ref: '#/components/schemas/ExternalTaskStatus'
+        operationsTotal:
+          type: integer
+          format: int64
+          minimum: 0
+        executionsTotal:
+          type: integer
+          minimum: 0
+          maximum: 1
+        execution:
+          type:
+            - object
+            - 'null'
+          description: Факт бизнес-исполнения (null, если исполнение ещё не выполнялось).
+          required:
+            - executionId
+            - outcome
+            - occurredAt
+          properties:
+            executionId:
+              type: integer
+              format: int64
+              description: Технический суррогатный идентификатор записи исполнения (read-only).
+            outcome:
+              $ref: '#/components/schemas/ExecutionOutcome'
+            occurredAt:
+              type: string
+              format: date-time
+              description: Время наступления исхода исполнения (UTC).
+          additionalProperties: false
+      additionalProperties: false
+    ExternalOperationEntry:
+      type: object
+      required:
+        - operationId
+        - businessTaskId
+        - receivedAt
+        - outcome
+      properties:
+        operationId:
+          type: string
+          format: uuid
+        businessTaskId:
+          type: string
+          format: uuid
+        receivedAt:
+          type: string
+          format: date-time
+          description: Время получения операции эмулятором (UTC, факт внешней стороны).
+        correlationId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: Техническая корреляция запроса, если она была передана.
+        outcome:
+          $ref: '#/components/schemas/OperationOutcome'
+        rejectionReason:
+          type:
+            - string
+            - 'null'
+          description: >
+            Причина отказа для исхода `PERMANENT_REJECTION` (без секретов и внутренних
+            деталей); null для остальных исходов.
+      additionalProperties: false
+    ExecutionEntry:
+      type: object
+      required:
+        - executionId
+        - businessTaskId
+        - outcome
+        - occurredAt
+      properties:
+        executionId:
+          type: integer
+          format: int64
+          description: Технический суррогатный идентификатор записи исполнения (read-only).
+        businessTaskId:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/ExecutionOutcome'
+        occurredAt:
+          type: string
+          format: date-time
+          description: Время наступления исхода исполнения (UTC).
+      additionalProperties: false
+    DeliveryInfo:
+      type: object
+      required:
+        - status
+        - attempts
+      properties:
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+        attempts:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Число попыток доставки; повторные доставки одного resultId увеличивают счётчик.
+        lastAttemptAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Время последней попытки доставки (UTC).
+        deliveredAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Время последней успешной доставки (UTC).
+      additionalProperties: false
+    ResultEntry:
+      type: object
+      required:
+        - sequence
+        - resultId
+        - businessTaskId
+        - outcome
+        - source
+        - occurredAt
+        - delivery
+      properties:
+        sequence:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Монотонный int64-порядок результата в журнале эмулятора (курсор сверки).
+        resultId:
+          type: string
+          format: uuid
+        businessTaskId:
+          type: string
+          format: uuid
+        operationId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+          description: Операция, породившая исходный результат (null для исправленного результата без новой операции).
+        outcome:
+          $ref: '#/components/schemas/ResultOutcome'
+        source:
+          $ref: '#/components/schemas/ResultSource'
+        occurredAt:
+          type: string
+          format: date-time
+          description: Время наступления исхода по эмулятору (UTC).
+        delivery:
+          $ref: '#/components/schemas/DeliveryInfo'
+      additionalProperties: false
+    AuditEntry:
+      type: object
+      required:
+        - auditId
+        - occurredAt
+        - actor
+        - actorKind
+        - action
+      properties:
+        auditId:
+          type: integer
+          format: int64
+          description: Технический суррогатный идентификатор записи аудита (read-only).
+        occurredAt:
+          type: string
+          format: date-time
+          description: Время действия (UTC).
+        actor:
+          type: string
+          description: >
+            Логин владельца — автор действия; для автоматических доставок — «SYSTEM»
+            (основной backend авторство подменить не может).
+        actorKind:
+          $ref: '#/components/schemas/AuditActorKind'
+        action:
+          $ref: '#/components/schemas/AuditAction'
+        scenario:
+          type:
+            - string
+            - 'null'
+          allOf:
+            - $ref: '#/components/schemas/ScenarioPreset'
+          description: Новый пресет для `SCENARIO_CHANGED` (null для остальных действий).
+        resultIds:
+          type: array
+          description: Результаты, созданные или доставленные действием (для `CORRECTED_RESULT_CREATED` и `RESULTS_RELEASED`).
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    EmulatorStateView:
+      type: object
+      required:
+        - activeScenario
+        - tasksReceived
+        - operationsReceived
+        - executionsCompleted
+        - resultsPendingDelivery
+      properties:
+        activeScenario:
+          $ref: '#/components/schemas/ScenarioPreset'
+        tasksReceived:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Учтено заданий (уникальных businessTaskId, включая ожидающие приёма).
+        operationsReceived:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Получено входящих операций (включая повторы).
+        executionsCompleted:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Фактически исполнено бизнес-заданий (независимый счётчик эмулятора).
+        resultsPendingDelivery:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Результатов, ожидающих доставки.
+      additionalProperties: false
+    # ------------------------------------------------------------------
+    # Консоль владельца (/management/api/)
+    # ------------------------------------------------------------------
+    OwnerLoginRequest:
+      type: object
+      required:
+        - login
+        - password
+      properties:
+        login:
+          type: string
+          description: Демонстрационный логин владельца консоли эмулятора.
+        password:
+          type: string
+          description: Пароль владельца; передаётся только по HTTP и нигде не логируется в открытом виде.
+      additionalProperties: false
+    OwnerView:
+      type: object
+      required:
+        - login
+      properties:
+        login:
+          type: string
+          description: Логин текущего владельца сессии.
+      additionalProperties: false
+    SetScenarioRequest:
+      type: object
+      required:
+        - scenario
+      properties:
+        scenario:
+          $ref: '#/components/schemas/ScenarioPreset'
+      additionalProperties: false
+    CreateCorrectedResultRequest:
+      type: object
+      required:
+        - outcome
+        - occurredAt
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ResultOutcome'
+        payload:
+          type: object
+          description: Содержимое успешного исправленного результата (произвольный JSON).
+        errorMessage:
+          type: string
+          description: Понятное сообщение об ошибке исполнения без stack trace, секретов и внутренних деталей.
+        occurredAt:
+          type: string
+          format: date-time
+          description: >
+            Явное время наступления исхода (UTC). Может быть раньше предыдущего
+            сообщения, чтобы воспроизвести задержанный результат.
+      additionalProperties: false
+      allOf:
+        - if:
+            properties:
+              outcome:
+                const: SUCCESS
+            required:
+              - outcome
+          then:
+            required:
+              - payload
+            properties:
+              payload:
+                type: object
+        - if:
+            properties:
+              outcome:
+                const: FAILURE
+            required:
+              - outcome
+          then:
+            required:
+              - errorMessage
+            properties:
+              errorMessage:
+                type: string
+    CreatedResultView:
+      type: object
+      required:
+        - resultId
+        - businessTaskId
+        - outcome
+        - source
+        - occurredAt
+        - sequence
+      properties:
+        resultId:
+          type: string
+          format: uuid
+          description: Новый идентификатор созданного исправленного результата.
+        businessTaskId:
+          type: string
+          format: uuid
+        outcome:
+          $ref: '#/components/schemas/ResultOutcome'
+        source:
+          type: string
+          enum:
+            - CORRECTED
+          description: Исправленный результат — всегда новая запись без повторного бизнес-исполнения.
+        occurredAt:
+          type: string
+          format: date-time
+        sequence:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Монотонный порядок новой записи в журнале результатов.
+      additionalProperties: false
+    ReleaseResultsRequest:
+      type: object
+      required:
+        - resultIds
+      properties:
+        resultIds:
+          type: array
+          description: >
+            Упорядоченный список результатов к доставке: доставка выполняется строго
+            в указанном порядке. Намеренный повтор одного `resultId` в разных командах
+            разрешён и воспроизводит дубль; повтор внутри одной команды также допустим.
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    ReleaseResultsResponse:
+      type: object
+      required:
+        - deliveries
+      properties:
+        deliveries:
+          type: array
+          description: Факт доставки по каждому элементу запроса в исходном порядке (с учётом намеренных дублей).
+          items:
+            type: object
+            required:
+              - resultId
+              - deliveredAt
+            properties:
+              resultId:
+                type: string
+                format: uuid
+              deliveredAt:
+                type: string
+                format: date-time
+                description: Время доставки результата (UTC).
+            additionalProperties: false
+      additionalProperties: false
+    # ------------------------------------------------------------------
+    # Общие обёртки
+    # ------------------------------------------------------------------
+    PageBase:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          description: Номер возвращённой страницы (zero-based).
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Размер страницы.
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Общее число элементов по запросу.
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Общее число страниц.
+      additionalProperties: false
+    ExternalTasksPage:
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExternalTaskSummary'
+    ExternalOperationsPage:
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExternalOperationEntry'
+    ExternalExecutionsPage:
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExecutionEntry'
+    ExternalResultsPage:
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ResultEntry'
+    ExternalResultsJournalPage:
+      description: >
+        Журнальное представление результатов и попыток доставки для технического
+        read-only API: схема строк `ResultEntry` идентична реестру консоли владельца,
+        основной backend использует её как прозрачный прокси для
+        `/api/external-service/results`.
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ResultEntry'
+    ExternalAuditPage:
+      allOf:
+        - $ref: '#/components/schemas/PageBase'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuditEntry'
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - code
+        - message
+        - path
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: Время ошибки (UTC).
+        status:
+          type: integer
+          description: HTTP-статус ответа.
+        code:
+          type: string
+          description: Стабильный машиночитаемый код ошибки (например, VALIDATION_ERROR, UNAUTHORIZED, NOT_FOUND, CONFLICT).
+        message:
+          type: string
+          description: Понятное сообщение без stack trace, секретов и внутренних деталей.
+        path:
+          type: string
+          description: Путь запроса, вызвавшего ошибку.
+        fieldErrors:
+          type: array
+          description: Опциональные ошибки отдельных полей (например, при 400/422).
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+            additionalProperties: false
+      additionalProperties: false
