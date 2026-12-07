@@ -1,4 +1,8 @@
 spring:
+  datasource:
+    url: ${EMULATOR_DB_URL:jdbc:postgresql://emulator-db:5432/secreate_emulator}
+    username: ${EMULATOR_DB_USERNAME:secreate}
+    password: ${EMULATOR_DB_PASSWORD:secreate}
   web:
     resources:
       static-locations: classpath:/static/,file:/app/console/

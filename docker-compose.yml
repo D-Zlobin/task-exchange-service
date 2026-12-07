@@ -1,10 +1,9 @@
-# Secreate, шаг 0 — интеграционный запуск каркасов.
+# Secreate — интеграционный запуск сервисов.
 # Два независимых PostgreSQL 16 с именованными томами и health checks,
-# каркасы backend / frontend / эмулятора со встроенной консолью владельца.
+# backend / frontend / эмулятор со встроенной консолью владельца.
 # Консоль владельца — часть образа эмулятора (emulator/Dockerfile), отдельного
-# сервиса для неё нет. Приложения пока не подключаются к БД: миграции создаются
-# в WP-01-01 / WP-01-02, DataSource и запуск Flyway появятся в WP-01-06 / WP-01-07.
-# Зависимости от БД уже выражены через готовность (condition: service_healthy).
+# сервиса для неё нет. Backend и эмулятор применяют Flyway только к собственной БД;
+# зависимости от БД выражены через готовность (condition: service_healthy).
 #
 # Проектное окружение (изолированное имя проекта — префикс всех ресурсов):
 #   docker compose -p secreate config              # проверка конфигурации
@@ -58,6 +57,9 @@ services:
       context: ./backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      MAIN_DB_URL: jdbc:postgresql://main-db:5432/${MAIN_DB_NAME:-secreate_main}
+      MAIN_DB_USERNAME: ${MAIN_DB_USER:-secreate}
+      MAIN_DB_PASSWORD: ${MAIN_DB_PASSWORD:-secreate}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -79,6 +81,9 @@ services:
       context: ./emulator
     environment:
       SPRING_PROFILES_ACTIVE: docker
+      EMULATOR_DB_URL: jdbc:postgresql://emulator-db:5432/${EMULATOR_DB_NAME:-secreate_emulator}
+      EMULATOR_DB_USERNAME: ${EMULATOR_DB_USER:-secreate}
+      EMULATOR_DB_PASSWORD: ${EMULATOR_DB_PASSWORD:-secreate}
     ports:
       - "${EMULATOR_PORT:-8081}:8080"
     depends_on:

@@ -1,5 +1,11 @@
 # Профиль локальной разработки; активен по умолчанию.
-# Подключение к PostgreSQL и Flyway добавляются на шаге 1 (WP-01-01).
+# Подключение задаётся переменными среды MAIN_DB_* с разумными значениями по умолчанию.
+spring:
+  datasource:
+    url: ${MAIN_DB_URL:jdbc:postgresql://localhost:5432/secreate_main}
+    username: ${MAIN_DB_USERNAME:secreate}
+    password: ${MAIN_DB_PASSWORD:secreate}
+
 logging:
   level:
     com.secreate.backend: debug

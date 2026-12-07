@@ -1,5 +1,12 @@
 # Профиль контейнерного запуска; активируется через SPRING_PROFILES_ACTIVE=docker.
-# Подключение к PostgreSQL и Flyway добавляются на шаге 1 (WP-01-01).
+# Значения обязаны приходить из среды (Compose передаёт host main-db); значений
+# по умолчанию нет — без переменных MAIN_DB_* приложение не стартует.
+spring:
+  datasource:
+    url: ${MAIN_DB_URL}
+    username: ${MAIN_DB_USERNAME}
+    password: ${MAIN_DB_PASSWORD}
+
 logging:
   level:
     com.secreate.backend: info
