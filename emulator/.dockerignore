@@ -1,0 +1,3 @@
+target/
+management-ui/node_modules/
+management-ui/dist/

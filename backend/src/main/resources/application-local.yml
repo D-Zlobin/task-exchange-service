@@ -1,0 +1,5 @@
+# Профиль локальной разработки; активен по умолчанию.
+# Подключение к PostgreSQL и Flyway добавляются на шаге 1 (WP-01-01).
+logging:
+  level:
+    com.secreate.backend: debug

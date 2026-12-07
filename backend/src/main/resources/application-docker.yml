@@ -1,0 +1,5 @@
+# Профиль контейнерного запуска; активируется через SPRING_PROFILES_ACTIVE=docker.
+# Подключение к PostgreSQL и Flyway добавляются на шаге 1 (WP-01-01).
+logging:
+  level:
+    com.secreate.backend: info
