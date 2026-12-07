@@ -58,6 +58,7 @@ abstract class MigrationTestBase {
         Flyway flyway = Flyway.configure()
                 .dataSource(jdbcUrl, POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration")
+                .target("1")
                 .load();
         MigrateResult result = flyway.migrate();
         if (!result.success || result.migrationsExecuted != 1) {

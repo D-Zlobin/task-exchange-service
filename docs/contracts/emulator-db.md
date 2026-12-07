@@ -321,7 +321,9 @@ CHECK `outcome IN ('SUCCESS','FAILURE')`; `FAILED`-значений в моде�
 Ограничения: `UNIQUE(result_id)`; CHECK фиксированных наборов (`source`,
 `outcome`, `delivery_mode`, `delivery_status`, `created_under_preset`);
 `outcome = 'SUCCESS'` ⇔ `payload IS NOT NULL`; `outcome = 'FAILURE'` ⇔
-`error_message IS NOT NULL`; `scheduled_delivery_at IS NULL OR >= created_at`;
+`error_message IS NOT NULL`; `source = 'CORRECTED'` ⇔ автор-владелец задан,
+при этом `origin_operation_id IS NULL`; для `EXECUTION` автор-владелец NULL;
+`scheduled_delivery_at IS NULL OR >= created_at`;
 `delivery_status = 'SCHEDULED_DELAY'` ⇒ `scheduled_delivery_at IS NOT NULL`.
 Допустимые переходы `delivery_status` (приложение): `PENDING` →
 `SCHEDULED_DELAY`/`HELD`/`DELIVERED`; `SCHEDULED_DELAY` → `DELIVERED`;
@@ -361,7 +363,7 @@ CHECK `outcome IN ('SUCCESS','FAILURE')`; `FAILED`-значений в моде�
 | `created_by_owner_account_id` | bigint | да | FK → `owner_account` для `MANUAL`; NULL для `AUTOMATIC` |
 | `preset_at_command` | varchar(32) | нет | снапшот пресета на момент команды (контекст аудита) |
 
-Ограничения: CHECK `kind` в наборе; `MANUAL` ⇒ `created_by_owner_account_id IS NOT NULL`.
+Ограничения: CHECK `kind` в наборе; `created_by_owner_account_id IS NOT NULL` ⇔ `kind = 'MANUAL'`.
 
 Индексы: PK; `(created_at DESC)` — журнал команд; `(created_by_owner_account_id, created_at)` — команды владельца.
 
@@ -420,6 +422,7 @@ JSON: `activeScenario` [07].
 | `updated_by_owner_account_id` | bigint | да | FK → `owner_account`, автор последней смены |
 
 Ограничения: CHECK `id = 1`; CHECK `active_preset` в наборе восьми пресетов.
+Миграция создаёт единственную начальную строку с пресетом `NORMAL`.
 Смена пресета обновляет только эту строку: прошлые операции, исполнения,
 результаты и доставки не редактируются (снапшоты `active_preset`,
 `created_under_preset`, `preset_at_command`), уже запланированные события не
@@ -478,8 +481,8 @@ JSON: `activeScenario` [07].
 | --- | --- | --- | --- |
 | `id` | bigint | нет | суррогатный PK; JSON `auditId` [07] |
 | `occurred_at` | timestamptz | нет | время действия, UTC |
-| `action` | varchar(32) | нет | набор из [07] `AuditAction`: `SCENARIO_CHANGED` / `CORRECTED_RESULT_CREATED` / `RESULTS_RELEASED` |
-| `actor_kind` | varchar(8) | нет | `USER` — действие владельца (все `SCENARIO_CHANGED`, `CORRECTED_RESULT_CREATED`, ручные `RESULTS_RELEASED`); `SYSTEM` — автоматическая доставка планировщиком |
+| `action` | varchar(32) | нет | набор из [07] `AuditAction`: `SCENARIO_CHANGED` / `CORRECTED_RESULT_CREATED` / `RESULTS_RELEASED` / `RESULT_DELIVERED` |
+| `actor_kind` | varchar(8) | нет | `USER` — действие владельца (все `SCENARIO_CHANGED`, `CORRECTED_RESULT_CREATED`, ручные `RESULTS_RELEASED`); `SYSTEM` — автоматическая доставка планировщиком (`RESULT_DELIVERED`) |
 | `actor_owner_account_id` | bigint | да | FK → `owner_account` — автор; `USER` ⇒ NOT NULL, `SYSTEM` ⇒ NULL; JSON `actor` — логин автора (представление SYSTEM-записей — см. §9) |
 | `preset_at_action` | varchar(32) | нет | снапшот активного пресета на момент действия |
 | `preset_to` | varchar(32) | да | новый пресет (для `SCENARIO_CHANGED`, JSON `scenario` [07]); NULL для остальных действий |
@@ -520,7 +523,7 @@ JSON: `activeScenario` [07].
 | Удержание / задержка / ручной release | `result.delivery_status = HELD` (`LOST_RESPONSE_AFTER_EXECUTION`, снятие переходом на `NORMAL` автодоставкой); `delivery_status = SCHEDULED_DELAY` + `scheduled_delivery_at` (`DELAYED_RESULT_10S`); `delivery_mode = MANUAL` и `PENDING` до ручной команды (`MANUAL_RESULT_DELIVERY`) |
 | Активный пресет ровно один из восьми, сохраняется после перезапуска | однострочная `scenario_state` (CHECK `id = 1`, CHECK набора пресетов); смена не редактирует прошлое (снапшоты пресетов + `external_audit`) |
 | Идемпотентность создания результата и доставки | `UNIQUE(endpoint, owner_account_id, key)` + `request_hash`; повтор возвращает сохранённый ответ без второго изменения |
-| Аудит каждой ручной и автоматической доставки, смены пресета, создания исправленного результата | `external_audit`: `RESULTS_RELEASED` с `actor_kind USER`/`SYSTEM`, `SCENARIO_CHANGED`, `CORRECTED_RESULT_CREATED`; append-only |
+| Аудит каждой ручной и автоматической доставки, смены пресета, создания исправленного результата | `external_audit`: ручная доставка — `RESULTS_RELEASED` с `actor_kind = USER`, автоматическая — `RESULT_DELIVERED` с `actor_kind = SYSTEM`; также `SCENARIO_CHANGED`, `CORRECTED_RESULT_CREATED`; append-only |
 | Состояние переживает перезапуск | все флаги и планы — колонки БД: `delivery_status`, `scheduled_delivery_at`, `temporary_failure_count`, `scenario_state`, сессии владельца |
 | Независимый счётчик исполнений | счётчик = число записей `execution` в этой БД; ни от чего в основной БД не зависит [04 §«Правила контракта»] |
 | Исходы единообразны | `execution.outcome`, `result.outcome`, `delivery_attempt.status` используют один словарь `SUCCESS`/`FAILURE` [решение координатора 1] |
@@ -557,7 +560,7 @@ JSON: `activeScenario` [07].
 | `NORMAL` | операция `outcome = ACCEPTED` → одна запись `execution` (`outcome = SUCCESS`) → `result` (`source = EXECUTION`, `outcome = SUCCESS`, `delivery_mode = AUTOMATIC`, `delivery_status = PENDING`, без задержки) → автоматическая команда/попытка доставки по `seq`, `delivery_status = DELIVERED`; дублей нет |
 | `UNAVAILABLE` | каждая операция журналируется с `outcome = TEMPORARY_ERROR` (503), исполнение не начинается, задание остаётся/становится `NOT_ACCEPTED`; консоль и БД работают |
 | `THREE_TEMPORARY_FAILURES` | первые три операции задания: `TEMPORARY_ERROR` и рост `temporary_failure_count`; следующая операция обрабатывается по `NORMAL`; счётчики сохраняются после перезапуска; для уже исполненного задания операции лишь журналируются |
-| `LOST_RESPONSE_AFTER_EXECUTION` | операция `ACCEPTED` с `sync_response_lost = true`; исполнение и результат сохраняются; `delivery_status = HELD` удерживает callback; сверка читает результат независимо; переход на `NORMAL` снимает удержание автодоставкой (`delivery_command.kind = AUTOMATIC`, аудит `RESULTS_RELEASED` с `actor_kind = SYSTEM`) |
+| `LOST_RESPONSE_AFTER_EXECUTION` | операция `ACCEPTED` с `sync_response_lost = true`; исполнение и результат сохраняются; `delivery_status = HELD` удерживает callback; сверка читает результат независимо; переход на `NORMAL` снимает удержание автодоставкой (`delivery_command.kind = AUTOMATIC`, аудит `RESULT_DELIVERED` с `actor_kind = SYSTEM`) |
 | `PERMANENT_CONTENT_REJECTION` | операция `outcome = PERMANENT_REJECTION` с кодом и диагностикой (ответ 422) до исполнения; задание `REJECTED_CONTENT`; исполнения и результата нет |
 | `EXECUTION_FAILURE` | одна запись `execution` (`outcome = FAILURE`, `failure_reason`) и результат `outcome = FAILURE` (`error_message`), доставляемый обычным автоматическим правилом |
 | `DELAYED_RESULT_10S` | результат сохраняется сразу с `delivery_status = SCHEDULED_DELAY` и `scheduled_delivery_at = created_at + 10 с`; доставщик подбирает по частичному индексу; переживает перезапуск |
@@ -567,7 +570,7 @@ JSON: `activeScenario` [07].
 | Перезапуск эмулятора | удержания, отложенные доставки, счётчики отказов, пресет, сессии и все журналы — строки БД; потерь состояния нет |
 | Независимый счётчик исполнений | число записей `execution`; подтверждается в консоли действием «несколько `operation_id` → одно исполнение» [03 §«Независимый вход и UI»]; от основной БД не зависит |
 | Исправленный результат | новая запись `result` (`source = CORRECTED`, новый `result_id`, новый `seq`, `origin_operation_id = NULL`, явный `occurred_at`), счётчик исполнений и прошлые записи неизменны; при активном `MANUAL_RESULT_DELIVERY` остаётся `PENDING` до ручной доставки; аудит `CORRECTED_RESULT_CREATED` |
-| Аудит доставок | каждая ручная доставка — `RESULTS_RELEASED`/`actor_kind = USER`; каждая автоматическая — `RESULTS_RELEASED`/`actor_kind = SYSTEM` |
+| Аудит доставок | каждая ручная доставка — `RESULTS_RELEASED`/`actor_kind = USER`; каждая автоматическая — `RESULT_DELIVERED`/`actor_kind = SYSTEM` |
 
 ## 8. Независимость от основной БД
 
