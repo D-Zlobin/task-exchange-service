@@ -1,0 +1,21 @@
+{
+  "name": "secreate-contract-checks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WP-00-11: автоматическая проверка контрактов Secreate (Redocly CLI 2.87.0 + статические правила полноты/согласованности)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0",
+    "npm": ">=10.9.2"
+  },
+  "scripts": {
+    "lint": "redocly lint --config redocly.yaml ../../docs/contracts/main-api.openapi.yaml ../../docs/contracts/emulator-api.openapi.yaml",
+    "check": "node src/check.mjs",
+    "verify": "npm run lint && npm run check",
+    "test:negative": "node --test test/negative.test.mjs"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.87.0",
+    "yaml": "2.9.1"
+  }
+}

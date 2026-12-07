@@ -167,7 +167,7 @@ reconciliation_findings`. Внешние ключи указывают толь�
 | Поле | Тип | Обяз. | Описание |
 | --- | --- | --- | --- |
 | `business_task_id` | uuid PK, FK → tasks | да | Задание очереди (1:1) |
-| `exchange_state` | enum | да | `PENDING_SEND` (ожидает отправки), `WAITING_RETRY` (ожидает повтора), `WAITING_RESULT` (ожидает результат), `REQUIRES_ACTION` (требует действия), `MANUALLY_CLOSED` (закрыто вручную), `PROCESSING_COMPLETED` (обработка завершена) |
+| `exchange_state` | enum | да | `PENDING_SEND` (ожидает отправки), `PENDING_RETRY` (ожидает повтора), `PENDING_RESULT` (ожидает результат), `ACTION_REQUIRED` (требует действия), `MANUALLY_CLOSED` (закрыто вручную), `PROCESSING_COMPLETED` (обработка завершена) |
 | `next_attempt_at` | timestamptz | нет | Время следующей автоматической отправки; экспоненциальная пауза с jitter и потолком (02 §«Повторы и ошибки»). `NULL`, пока отправка не запланирована |
 | `attempt_count` | integer | да | Число физических отправок по заданию; не сбрасывается после перезапуска |
 | `last_error_class` | enum | нет | `TEMPORARY` (недоступность, таймаут, потерянный ответ, временный отказ) или `PERMANENT_CONTENT` (отказ валидации содержимого, неразбираемый ответ); класс последней ошибки |
@@ -178,13 +178,13 @@ reconciliation_findings`. Внешние ключи указывают толь�
 
 | Из | В | Условие (в терминах данных) |
 | --- | --- | --- |
-| `PENDING_SEND` | `WAITING_RESULT` | отправка выполнена, ответ о приёме получен: операция завершилась подтверждением приёма, у `tasks` заполнен `accepted_at` |
-| `PENDING_SEND`, `WAITING_RETRY` | `WAITING_RETRY` | операция завершилась временной ошибкой: `next_attempt_at = now() + backoff(attempt_count)` с jitter и максимальной паузой |
-| `PENDING_SEND`, `WAITING_RETRY` | `REQUIRES_ACTION` | операция завершилась постоянной ошибкой содержимого; `last_error_class = PERMANENT_CONTENT`, `next_attempt_at = NULL` |
-| `WAITING_RETRY` | `PENDING_SEND` | наступило `next_attempt_at` и планировщик забрал запись |
-| `WAITING_RETRY`, `WAITING_RESULT`, `REQUIRES_ACTION`, `PROCESSING_COMPLETED` | `PENDING_SEND` | ручной retry: нет `manual_closures` и актуальный фактический результат не успешен; `next_attempt_at = now()` |
+| `PENDING_SEND` | `PENDING_RESULT` | отправка выполнена, ответ о приёме получен: операция завершилась подтверждением приёма, у `tasks` заполнен `accepted_at` |
+| `PENDING_SEND`, `PENDING_RETRY` | `PENDING_RETRY` | операция завершилась временной ошибкой: `next_attempt_at = now() + backoff(attempt_count)` с jitter и максимальной паузой |
+| `PENDING_SEND`, `PENDING_RETRY` | `ACTION_REQUIRED` | операция завершилась постоянной ошибкой содержимого; `last_error_class = PERMANENT_CONTENT`, `next_attempt_at = NULL` |
+| `PENDING_RETRY` | `PENDING_SEND` | наступило `next_attempt_at` и планировщик забрал запись |
+| `PENDING_RETRY`, `PENDING_RESULT`, `ACTION_REQUIRED`, `PROCESSING_COMPLETED` | `PENDING_SEND` | ручной retry: нет `manual_closures` и актуальный фактический результат не успешен; `next_attempt_at = now()` |
 | любое, кроме `MANUALLY_CLOSED`, без актуального фактического успеха | `MANUALLY_CLOSED` | создана запись `manual_closures`; `next_attempt_at = NULL` — задание выходит из активной очереди, приём поздних результатов не блокируется |
-| `WAITING_RESULT` | `PROCESSING_COMPLETED` | получен актуальный результат; автоматические отправки больше не нужны |
+| `PENDING_RESULT` | `PROCESSING_COMPLETED` | получен актуальный результат; автоматические отправки больше не нужны |
 
 Запрещённые переходы: любой переход из `MANUALLY_CLOSED` (включая retry);
 повторное ручное закрытие с другой причиной (обрабатывается на уровне
@@ -371,7 +371,7 @@ AND char_length(error_message) BETWEEN 1 AND 4000 AND payload IS NULL)`;
 | `business_task_id` | uuid | нет | Доступные идентификаторы из сообщения, если удалось извлечь; все три nullable |
 | `operation_id` | uuid | нет | — «—» |
 | `result_id` | uuid | нет | — «—» |
-| `error_class` | enum | да | `MALFORMED_MESSAGE`, `UNKNOWN_BUSINESS_TASK`, `UNAUTHENTICATED`, `TEMPORARILY_UNPROCESSABLE` |
+| `error_class` | enum | да | `MALFORMED_PAYLOAD`, `UNKNOWN_BUSINESS_TASK`, `UNAUTHENTICATED`, `TEMPORARILY_UNPROCESSABLE` |
 | `diagnostic` | text | да | Класс и диагностика ошибки без секретов |
 | `sanitized_payload` | jsonb | да | Безопасно очищенный payload; заголовки аутентификации и секреты не сохраняются (domain §3) |
 | `auth_passed` | boolean | да | `false` для неавторизованного сообщения: повторная обработка в обход проверки запрещена, доступны только просмотр и ручное закрытие с причиной |
@@ -433,7 +433,7 @@ NOT NULL AND resolved_at IS NOT NULL AND resolve_reason IS NOT NULL))`.
 | `operator_id` | uuid FK → users | нет | Автор ручного запуска; `NULL` для расписания |
 | `started_at` | timestamptz | да | Начало запуска |
 | `finished_at` | timestamptz | нет | Завершение; `NULL`, пока `RUNNING` |
-| `status` | enum | да | `RUNNING`, `SUCCEEDED`, `FAILED` |
+| `status` | enum | да | `RUNNING`, `COMPLETED`, `FAILED` |
 | `cursor_before` | bigint | да | Курсор (`external_seq`) на старте |
 | `cursor_after` | bigint | да | Верхняя граница прочитанного диапазона |
 | `new_cursor` | bigint | нет | Курсор, записанный после применения; фиксирует прогресс |
@@ -475,7 +475,7 @@ finished_at IS NOT NULL)`. Запись вставляется в начале �
 | --- | --- | --- | --- |
 | `id` | bigint identity | да | Суррогатный ключ |
 | `run_id` | uuid FK → reconciliation_runs | да | Запуск, нашедший расхождение |
-| `type` | enum | да | `RESULT_RECOVERED` (пропущенный результат доставлен в основную БД), `UNMATCHED_RESULT` (результат без известного задания; сообщение также уходит в `inbound_errors`), `EXECUTION_STATE_MISMATCH` (внешний факт исполнения противоречит актуальному внутреннему), `EXECUTION_COUNT_DIVERGENCE` (счётчики бизнес-исполнений расходятся, domain §5.3 действие 7) |
+| `type` | enum | да | `MISSING_INBOUND_RESULT` (результат эмулятора не был записан основным приложением до этой сверки, включая результат без известного задания; такое сообщение также уходит в `inbound_errors`), `OUTCOME_MISMATCH` (внешний факт исполнения противоречит актуальному внутреннему), `EXECUTION_COUNT_MISMATCH` (счётчики бизнес-исполнений расходятся, domain §5.3 действие 7) |
 | `business_task_id` | uuid | нет | Задание расхождения, если известно |
 | `result_id` | uuid | нет | Результат расхождения, если есть |
 | `external_seq` | bigint | нет | Внешний sequence записи |
@@ -530,7 +530,7 @@ resolved_at IS NOT NULL))`; только вставка и единственн�
 1. **Состояние для инициатора** — вычисляемое представление (в запросах),
    а не хранимый флаг. Стабильные факты, из которых оно строится:
    `tasks.accepted_at` (зелёное «Выполнено» после приёма, не откатывается),
-   `delivery_queue.exchange_state = REQUIRES_ACTION` с
+   `delivery_queue.exchange_state = ACTION_REQUIRED` с
    `last_error_class = PERMANENT_CONTENT` (блок «Требуется исправленная
    копия», в том числе поверх зелёного приёма), наличие записи в
    `manual_closures` без `accepted_at` («Закрыто оператором»), актуальная
@@ -605,7 +605,7 @@ resolved_at IS NOT NULL))`; только вставка и единственн�
 первая причина не переписывается) → `UPDATE delivery_queue SET
 exchange_state = 'MANUALLY_CLOSED', next_attempt_at = NULL` → событие
 `MANUALLY_CLOSED` → коммит. Планировщик выбирает работу предикатом
-`exchange_state IN ('PENDING_SEND','WAITING_RETRY') AND next_attempt_at <=
+`exchange_state IN ('PENDING_SEND','PENDING_RETRY') AND next_attempt_at <=
 now()` при отсутствии закрытия, поэтому отправок после закрытия не
 возникает даже при гонке планировщика: он перепроверяет состояние под
 блокировкой перед физической отправкой.
@@ -629,7 +629,7 @@ latest_received_result_id = $new …` только если новый `receive_
 сверкой, а также при обратном порядке доставки, потерянных обновлений нет,
 а актуальным всегда остаётся последнее по факту получения сообщение, даже
 с более ранним `occurred_at` (П12, П14.6–7, domain §2.3). Обновление
-состояния обмена (`WAITING_RESULT → PROCESSING_COMPLETED` при актуальном
+состояния обмена (`PENDING_RESULT → PROCESSING_COMPLETED` при актуальном
 результате) выполняется в той же транзакции под той же блокировкой;
 поздний результат при `MANUALLY_CLOSED` меняет только указатель и
 фактическое исполнение — закрытие не отменяется (domain §2.3, П11).
@@ -650,12 +650,12 @@ latest_received_result_id = $new …` только если новый `receive_
 (`business_task_id`, `result_id`, `occurred_at`, `outcome`) используется
 только для статистики — инкремента `duplicate_count`; пропуска вставки нет.
 Пропущенный ранее результат (есть во внешнем журнале, не было в основной
-БД) дополнительно фиксируется как `RESULT_RECOVERED` в
+БД) дополнительно фиксируется как `MISSING_INBOUND_RESULT` в
 `reconciliation_findings`. Курсор предотвращает повторное чтение уже
 пройденного диапазона, но **не заменяет журнал получений**: любая запись,
 вошедшая в диапазон чтения, фиксируется в `received_results`.
 `UPDATE reconciliation_cursor SET last_external_seq = new_cursor` →
-завершение записи `reconciliation_runs` (`SUCCEEDED`/`FAILED` с
+завершение записи `reconciliation_runs` (`COMPLETED`/`FAILED` с
 `error_message`) → коммит. Повторная сверка поверх того же диапазона
 (если диапазон всё же перечитан, например после отката курсора при сбое)
 не портит состояние: дубли распознаются и учитываются в статистике, а
@@ -715,7 +715,7 @@ Resolve: блокировка строки → `status = OPEN` и обязате
 | --- | --- | --- | --- |
 | Реестр инициатора `GET /api/tasks?scope=mine&query&status&sort=createdAt,desc&page` — фильтр по инициатору, поиск по названию/описанию, сортировка по убыванию `created_at` | `tasks` | `(initiator_id, created_at DESC)`; поддержка поиска — `pg_trgm`-индексы по `title`, `description` | Горячий запрос профиля (60% чтения); выборка своих заданий без сортировки по всей таблице; поиск «по названию и описанию» (03 §«Инициатор») |
 | Проверка ссылки исправленной копии (своё задание с постоянной ошибкой) | `tasks` + `delivery_queue` | PK обеих таблиц | Точечное чтение по `business_task_id` |
-| Общий реестр оператора: фильтры по состоянию обмена, фактическому результату, ошибке, инициатору, времени; очередь проблем | `delivery_queue` | `(exchange_state)` частичный по активным состояниям `IN ('PENDING_SEND','WAITING_RETRY','WAITING_RESULT','REQUIRES_ACTION')`; `(next_attempt_at)` частичный `WHERE next_attempt_at IS NOT NULL AND exchange_state IN ('PENDING_SEND','WAITING_RETRY')` | Реестр фильтруется по `exchange_state` (03 §«Оператор»); частичные индексы исключают закрытые/завершённые — при 5000 заданий активная очередь мала; предикат планировщика `next_attempt_at <= now()` покрывается целиком |
+| Общий реестр оператора: фильтры по состоянию обмена, фактическому результату, ошибке, инициатору, времени; очередь проблем | `delivery_queue` | `(exchange_state)` частичный по активным состояниям `IN ('PENDING_SEND','PENDING_RETRY','PENDING_RESULT','ACTION_REQUIRED')`; `(next_attempt_at)` частичный `WHERE next_attempt_at IS NOT NULL AND exchange_state IN ('PENDING_SEND','PENDING_RETRY')` | Реестр фильтруется по `exchange_state` (03 §«Оператор»); частичные индексы исключают закрытые/завершённые — при 5000 заданий активная очередь мала; предикат планировщика `next_attempt_at <= now()` покрывается целиком |
 | Дашборд руководителя: счётчики по всем заданиям | `delivery_queue` | `(exchange_state)` тот же; связь `tasks.initiator_id` — через PK | Сводка считает по тому же состоянию обмена (03 §«Руководитель»); отдельного хранимого счётчика нет — показатели выводятся из данных |
 | Карточка задания: состояния, следующая попытка, число отправок, фактический результат | `tasks`, `delivery_queue`, `received_results` | PK; `received_results (business_task_id, receive_sequence)` | Загрузка указателя `latest_received_result_id` и его записи — по PK; связи 1:1/1:N по ключам задания |
 | Хронология результатов задания «в порядке получения, включая дубли» | `received_results` | `(business_task_id, receive_sequence)` | Порядок получения строго по `receive_sequence` (03 §«Оператор»; П12.5) |
@@ -841,7 +841,7 @@ Resolve: блокировка строки → `status = OPEN` и обязате
 6. Перечисления `error_class` в `delivery_operations`
    (`TEMPORARY_UNAVAILABLE`, `TIMEOUT`, `LOST_RESPONSE`, `TEMPORARY_REJECT`,
    `PERMANENT_CONTENT_REJECT`, `UNPARSEABLE_RESPONSE`) и классы
-   `inbound_errors` (`MALFORMED_MESSAGE`, `UNKNOWN_BUSINESS_TASK`,
+   `inbound_errors` (`MALFORMED_PAYLOAD`, `UNKNOWN_BUSINESS_TASK`,
    `UNAUTHENTICATED`, `TEMPORARILY_UNPROCESSABLE`) приняты как технические
    решения; расширение только через координатора. Открытых вопросов
    координатору по модели не остаётся.

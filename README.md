@@ -2,13 +2,36 @@
 
 Веб-сервис для обмена заданиями с внешней системой, восстановления после сбоев и проверки фактического исполнения.
 
-На текущем этапе подготовлена проектная спецификация. Реализация, команды запуска и демонстрационные доступы будут добавлены вместе с приложением.
+На текущем этапе подготовлены проектная спецификация, согласованные контракты и минимальные каркасы сервисов. Бизнес-операции, аутентификация и подключение приложений к БД ещё не реализованы.
 
 ## Документация
 
 - [Неизменяемое исходное задание](docs/04-system-integration.md).
 - [Спецификация приложения](docs/spec/README.md): стек, структура, бизнес-правила, роли, API, эмулятор, производительность и приёмочные проверки.
 - [План реализации через Kimi Swarm](docs/plan/README.md): декомпозиция пакетов с бюджетом 120 тысяч токенов, дорожная карта, роли агентов и текущий статус координации.
+
+## Запуск каркасов и проверки
+
+Для инфраструктурного запуска требуется Docker с Docker Compose. Из корня проекта:
+
+```bash
+docker compose -p secreate up -d --build
+docker compose -p secreate ps
+docker compose -p secreate stop
+```
+
+По умолчанию основной SPA доступен на порту 80, backend — на 8080, эмулятор и встроенная консоль владельца — на 8081. Health checks: `http://localhost:8080/actuator/health` и `http://localhost:8081/actuator/health`. Порты и локальные учётные данные PostgreSQL переопределяются переменными из `docker-compose.yml`. Команда `docker compose -p secreate down` удаляет только контейнеры и сеть проекта, сохраняя тома; `down -v` дополнительно удаляет тома обеих БД.
+
+В текущей среде Docker отсутствует, поэтому Compose-запуск и контейнерные health checks ещё не подтверждены.
+
+Автоматическая проверка контрактов требует Node.js 22 и npm:
+
+```bash
+bash scripts/contracts/verify.sh
+npm --prefix scripts/contracts run test:negative
+```
+
+Стандартные профильные проверки: `./mvnw clean verify` в `backend/` и `emulator/` с Java 21; `npm ci`, `npm run test -- --run` и `npm run build` в `frontend/` и `emulator/management-ui/`.
 
 ## Принятые решения
 
@@ -91,3 +114,6 @@
 51. Технический read-only контур эмулятора дополнен `GET /external-api/state`, `/tasks`, `/operations`, `/executions`, `/audit` и `/results/journal`. `GET /external-api/results?after=...` зарезервирован для курсорной сверки, а `/results/journal` — для пагинированного read-only прокси внешних результатов и доставок.
 52. Название задания имеет длину 1–255 символов, описание — 1–4000. Ограничения одинаковы в основном API, эмуляторе и обеих моделях БД.
 53. Эмулятор создаёт внешнее задание при первом корректно идентифицированном контакте, включая временный отказ 503; такое задание имеет состояние `NOT_ACCEPTED`, пока не подтверждён приём. Внешний аудит фиксирует действия владельца и автоматические доставки с техническим источником `SYSTEM`; ручные и автоматические записи различимы.
+54. Машинные токены основного OpenAPI являются каноническими для совпадающих понятий в основной БД: `PENDING_SEND`, `PENDING_RETRY`, `PENDING_RESULT`, `ACTION_REQUIRED`, `MANUALLY_CLOSED`, `PROCESSING_COMPLETED`; `MALFORMED_PAYLOAD`, `UNKNOWN_BUSINESS_TASK`, `TEMPORARILY_UNPROCESSABLE`, `UNAUTHENTICATED`; `RUNNING`, `COMPLETED`, `FAILED`; `MISSING_INBOUND_RESULT`, `OUTCOME_MISMATCH`, `EXECUTION_COUNT_MISMATCH`. Последний набор объединяет восстановленные и не сопоставленные заданию результаты в `MISSING_INBOUND_RESULT`; детали сохраняются в записи расхождения и реестре входящих ошибок.
+55. Compose использует сервисы `backend`, `frontend`, `emulator`, `main-db`, `emulator-db`; консоль встроена в образ эмулятора. Внешние порты по умолчанию: 80, 8080, 8081, 5432 и 5433 соответственно. Обе БД используют `postgres:16`, отдельные именованные тома и локальные учётные данные по умолчанию `secreate`/`secreate`; имена БД — `secreate_main` и `secreate_emulator`. Все эти параметры переопределяются переменными окружения. Имя проекта задаётся через `-p secreate` или `COMPOSE_PROJECT_NAME`; для сервисов задан `restart: unless-stopped`.
+56. Единая проверка контрактов — `bash scripts/contracts/verify.sh`: Redocly CLI 2.87.0 с ruleset `recommended` без отключённых правил и статические проверки полноты/согласованности. Негативный регрессионный набор запускается через `npm --prefix scripts/contracts run test:negative`.
