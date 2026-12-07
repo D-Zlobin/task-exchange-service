@@ -1,0 +1,1 @@
+window.__secreateConsoleTestAsset = true;

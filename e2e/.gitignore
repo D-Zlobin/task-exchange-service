@@ -1,0 +1,4 @@
+# Локальные зависимости и артефакты запусков E2E: не коммитить.
+node_modules/
+test-results/
+playwright-report/
