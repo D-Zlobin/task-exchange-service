@@ -1,0 +1,162 @@
+import type { components } from './schema'
+
+export type ScenarioPreset = components['schemas']['ScenarioPreset']
+export type ExternalTaskStatus = components['schemas']['ExternalTaskStatus']
+export type OperationOutcome = components['schemas']['OperationOutcome']
+export type ExecutionOutcome = components['schemas']['ExecutionOutcome']
+export type ResultOutcome = components['schemas']['ResultOutcome']
+export type ResultSource = components['schemas']['ResultSource']
+export type DeliveryStatus = components['schemas']['DeliveryStatus']
+export type AuditAction = components['schemas']['AuditAction']
+export type AuditActorKind = components['schemas']['AuditActorKind']
+
+export type EmulatorStateView = components['schemas']['EmulatorStateView']
+export type ExternalTaskSummary = components['schemas']['ExternalTaskSummary']
+export type ExternalTaskDetail = components['schemas']['ExternalTaskDetail']
+export type ExternalOperationEntry = components['schemas']['ExternalOperationEntry']
+export type ExecutionEntry = components['schemas']['ExecutionEntry']
+export type ResultEntry = components['schemas']['ResultEntry']
+export type AuditEntry = components['schemas']['AuditEntry']
+export type ExternalTasksPage = components['schemas']['ExternalTasksPage']
+export type ExternalOperationsPage = components['schemas']['ExternalOperationsPage']
+export type ExternalExecutionsPage = components['schemas']['ExternalExecutionsPage']
+export type ExternalResultsPage = components['schemas']['ExternalResultsPage']
+export type ExternalAuditPage = components['schemas']['ExternalAuditPage']
+export type ErrorResponse = components['schemas']['ErrorResponse']
+
+export type FieldError = { field: string; message: string }
+
+/**
+ * Клиент строго ограничен управляющим API консоли владельца эмулятора.
+ * Все запросы идут с префиксом /management/api/; обращений к /api/
+ * основного приложения не выполняется ни при каких входных данных.
+ */
+export const MANAGEMENT_API_PREFIX = '/management/api'
+
+export class ManagementApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly path: string
+  readonly fieldErrors: FieldError[]
+
+  constructor(init: { status: number; code: string; message: string; path: string; fieldErrors?: FieldError[] }) {
+    super(init.message)
+    this.name = 'ManagementApiError'
+    this.status = init.status
+    this.code = init.code
+    this.path = init.path
+    this.fieldErrors = init.fieldErrors ?? []
+  }
+}
+
+export class ManagementNetworkError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options)
+    this.name = 'ManagementNetworkError'
+  }
+}
+
+export type QueryParams = Record<string, string | number | boolean | null | undefined>
+
+export function managementUrl(path: string, query?: QueryParams): string {
+  const relative = path.replace(/^\/+/, '')
+  const url = `${MANAGEMENT_API_PREFIX}/${relative}`
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value === null || value === undefined) continue
+    search.set(key, String(value))
+  }
+  const queryString = search.toString()
+  return queryString ? `${url}?${queryString}` : url
+}
+
+function toManagementApiError(status: number, url: string, body: unknown): ManagementApiError {
+  const record = (body ?? {}) as Record<string, unknown>
+  const message =
+    typeof record.message === 'string' && record.message.length > 0
+      ? record.message
+      : `Запрос завершился с HTTP ${status}`
+  const code = typeof record.code === 'string' && record.code.length > 0 ? record.code : 'UNKNOWN'
+  const path = typeof record.path === 'string' && record.path.length > 0 ? record.path : url
+  const rawFieldErrors = Array.isArray(record.fieldErrors) ? record.fieldErrors : []
+  const fieldErrors = rawFieldErrors
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === 'object' && item !== null && 'field' in item && 'message' in item,
+    )
+    .map((item) => ({ field: String(item.field), message: String(item.message) }))
+  return new ManagementApiError({ status, code, message, path, fieldErrors })
+}
+
+async function managementRequest<T>(path: string, query?: QueryParams): Promise<T> {
+  const url = managementUrl(path, query)
+  let response: Response
+  try {
+    response = await fetch(url, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+  } catch (cause) {
+    throw new ManagementNetworkError(`Сетевой сбой: не удалось обратиться к ${url}`, { cause })
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  const text = await response.text()
+  let body: unknown = null
+  if (text.length > 0) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+  if (!response.ok) {
+    throw toManagementApiError(response.status, url, body)
+  }
+  return body as T
+}
+
+export type PageRequest = {
+  page?: number
+  size?: number
+  sort?: string
+}
+
+export const DEFAULT_SORT = {
+  tasks: 'createdAt,desc',
+  operations: 'receivedAt,desc',
+  executions: 'occurredAt,desc',
+  results: 'sequence,desc',
+  audit: 'occurredAt,desc',
+} as const
+
+export const managementApi = {
+  getState: () => managementRequest<EmulatorStateView>('/state'),
+
+  listTasks: (params: PageRequest & { query?: string; status?: ExternalTaskStatus } = {}) =>
+    managementRequest<ExternalTasksPage>('/tasks', params),
+
+  getTask: (businessTaskId: string) =>
+    managementRequest<ExternalTaskDetail>(`/tasks/${encodeURIComponent(businessTaskId)}`),
+
+  listOperations: (
+    params: PageRequest & { businessTaskId?: string; outcome?: OperationOutcome } = {},
+  ) => managementRequest<ExternalOperationsPage>('/operations', params),
+
+  listExecutions: (
+    params: PageRequest & { businessTaskId?: string; outcome?: ExecutionOutcome } = {},
+  ) => managementRequest<ExternalExecutionsPage>('/executions', params),
+
+  listResults: (
+    params: PageRequest & {
+      businessTaskId?: string
+      outcome?: ResultOutcome
+      source?: ResultSource
+      deliveryStatus?: DeliveryStatus
+    } = {},
+  ) => managementRequest<ExternalResultsPage>('/results', params),
+
+  listAudit: (params: PageRequest & { action?: AuditAction } = {}) =>
+    managementRequest<ExternalAuditPage>('/audit', params),
+}

@@ -1,17 +1,37 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { AppLayout } from './components/Layout'
+import AuditPage from './pages/AuditPage'
+import ExecutionsPage from './pages/ExecutionsPage'
+import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
+import OperationsPage from './pages/OperationsPage'
+import ResultsPage from './pages/ResultsPage'
+import SummaryPage from './pages/SummaryPage'
+import TaskDetailPage from './pages/TaskDetailPage'
+import TasksPage from './pages/TasksPage'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<SummaryPage />} />
+        <Route path="tasks" element={<TasksPage />} />
+        <Route path="tasks/:businessTaskId" element={<TaskDetailPage />} />
+        <Route path="operations" element={<OperationsPage />} />
+        <Route path="executions" element={<ExecutionsPage />} />
+        <Route path="results" element={<ResultsPage />} />
+        <Route path="audit" element={<AuditPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
 export default function App() {
   return (
-    <main className="placeholder">
-      <h1>Консоль владельца эмулятора</h1>
-      <p>
-        Это каркас независимой консоли владельца внешнего сервиса. Управляющие
-        функции — журналы заданий и операций, выбор пресетов, доставка
-        результатов и аудит — будут реализованы после подключения управляющего
-        API эмулятора на следующих шагах.
-      </p>
-      <p>
-        Консоль независима от основного приложения: для её работы не нужны
-        основной backend, основной SPA и их база данных.
-      </p>
-    </main>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   )
 }

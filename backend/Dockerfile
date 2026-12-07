@@ -6,10 +6,11 @@ WORKDIR /build
 
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN ./mvnw -B -q dependency:go-offline
 
 COPY src/ src/
-RUN ./mvnw -B clean verify
+# Testcontainers требует Docker API, недоступный внутри Docker build. Тесты
+# компилируются здесь и выполняются стандартным ./mvnw clean verify на хосте.
+RUN ./mvnw -B -DskipTests clean package
 
 # ---- Контейнерный этап: JRE только с собранным jar ----
 FROM eclipse-temurin:21-jre AS runtime

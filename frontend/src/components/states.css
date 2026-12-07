@@ -1,0 +1,41 @@
+.state {
+  padding: 1.5rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.state__title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+.state__description {
+  margin: 0 0 0.5rem;
+  color: #52525b;
+}
+
+.state--error {
+  border-color: #f87171;
+  background: #fef2f2;
+}
+
+.state--error .state__title {
+  color: #b91c1c;
+}
+
+.state__code {
+  margin: 0 0 0.75rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: #7f1d1d;
+}
+
+.state__retry {
+  padding: 0.4rem 1rem;
+  border: 1px solid #b91c1c;
+  border-radius: 6px;
+  background: #fff;
+  color: #b91c1c;
+  cursor: pointer;
+}

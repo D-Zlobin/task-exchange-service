@@ -1,14 +1,24 @@
 import './placeholder-page.css'
 
-export function PlaceholderPage() {
+/**
+ * Заглушка маршрута: явно сообщает, что функциональность появится позже,
+ * и не имитирует авторизацию или данные.
+ */
+export function PlaceholderPage({
+  title,
+  description,
+}: {
+  title: string
+  description: string
+}) {
   return (
     <main className="placeholder-page">
       <p className="placeholder-page__badge">Placeholder / Заглушка</p>
-      <h1>Интерфейс «Секрет» в разработке</h1>
-      <p>
-        Это техническая заглушка каркаса приложения, а не рабочий продукт.
-        Страницы входа, реестров, задания, отчётов и внешних журналов появятся
-        на следующих этапах разработки.
+      <h1>{title}</h1>
+      <p>{description}</p>
+      <p className="placeholder-page__note">
+        Это заглушка маршрута: функциональность появится на следующих этапах
+        разработки. Авторизация и данные не подключены и не имитируются.
       </p>
     </main>
   )

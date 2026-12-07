@@ -8,7 +8,7 @@ RUN npm ci --no-audit --no-fund
 COPY management-ui/ ./
 RUN npm run build
 
-# Stage 2: сборка и проверка эмулятора (Java 21, Spring Boot 3, Maven Wrapper).
+# Stage 2: сборка эмулятора (Java 21, Spring Boot 3, Maven Wrapper).
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 COPY pom.xml mvnw ./
@@ -16,8 +16,9 @@ COPY .mvn ./.mvn
 COPY src ./src
 # Базовый образ maven задаёт MAVEN_CONFIG=/root/.m2; при docker build entrypoint,
 # отменяющий эту переменную, не выполняется, а mvnw передаёт её Maven как фазу.
-# Поэтому для wrapper-а переменная очищается явно.
-RUN MAVEN_CONFIG= ./mvnw -B clean verify
+# Поэтому для wrapper-а переменная очищается явно. Testcontainers выполняется
+# стандартным ./mvnw clean verify на хосте: в Docker build нет Docker API.
+RUN MAVEN_CONFIG= ./mvnw -B -DskipTests clean package
 
 # Stage 3: runtime-образ эмулятора со статической консолью в /app/console.
 FROM eclipse-temurin:21-jre-alpine
