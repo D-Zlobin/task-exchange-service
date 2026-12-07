@@ -14,7 +14,10 @@ WORKDIR /workspace
 COPY pom.xml mvnw ./
 COPY .mvn ./.mvn
 COPY src ./src
-RUN ./mvnw -B clean verify
+# Базовый образ maven задаёт MAVEN_CONFIG=/root/.m2; при docker build entrypoint,
+# отменяющий эту переменную, не выполняется, а mvnw передаёт её Maven как фазу.
+# Поэтому для wrapper-а переменная очищается явно.
+RUN MAVEN_CONFIG= ./mvnw -B clean verify
 
 # Stage 3: runtime-образ эмулятора со статической консолью в /app/console.
 FROM eclipse-temurin:21-jre-alpine

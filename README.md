@@ -22,7 +22,13 @@ docker compose -p secreate stop
 
 По умолчанию основной SPA доступен на порту 80, backend — на 8080, эмулятор и встроенная консоль владельца — на 8081. Health checks: `http://localhost:8080/actuator/health` и `http://localhost:8081/actuator/health`. Порты и локальные учётные данные PostgreSQL переопределяются переменными из `docker-compose.yml`. Команда `docker compose -p secreate down` удаляет только контейнеры и сеть проекта, сохраняя тома; `down -v` дополнительно удаляет тома обеих БД.
 
-В текущей среде Docker отсутствует, поэтому Compose-запуск и контейнерные health checks ещё не подтверждены.
+Инфраструктурный smoke шага 0 запускается командой:
+
+```bash
+bash scripts/smoke/run.sh
+```
+
+Сценарий использует только проект `secreate`: пересобирает и проверяет сервисы, останавливает основные backend/frontend для проверки независимой консоли, выполняет повторный запуск и restart. При завершении он удаляет контейнеры и сеть проекта, но сохраняет именованные тома обеих БД. Если текущая сессия ещё не получила группу `docker`, используйте `sg docker -c 'bash scripts/smoke/run.sh'` или откройте новую сессию.
 
 Автоматическая проверка контрактов требует Node.js 22 и npm:
 
@@ -117,3 +123,5 @@ npm --prefix scripts/contracts run test:negative
 54. Машинные токены основного OpenAPI являются каноническими для совпадающих понятий в основной БД: `PENDING_SEND`, `PENDING_RETRY`, `PENDING_RESULT`, `ACTION_REQUIRED`, `MANUALLY_CLOSED`, `PROCESSING_COMPLETED`; `MALFORMED_PAYLOAD`, `UNKNOWN_BUSINESS_TASK`, `TEMPORARILY_UNPROCESSABLE`, `UNAUTHENTICATED`; `RUNNING`, `COMPLETED`, `FAILED`; `MISSING_INBOUND_RESULT`, `OUTCOME_MISMATCH`, `EXECUTION_COUNT_MISMATCH`. Последний набор объединяет восстановленные и не сопоставленные заданию результаты в `MISSING_INBOUND_RESULT`; детали сохраняются в записи расхождения и реестре входящих ошибок.
 55. Compose использует сервисы `backend`, `frontend`, `emulator`, `main-db`, `emulator-db`; консоль встроена в образ эмулятора. Внешние порты по умолчанию: 80, 8080, 8081, 5432 и 5433 соответственно. Обе БД используют `postgres:16`, отдельные именованные тома и локальные учётные данные по умолчанию `secreate`/`secreate`; имена БД — `secreate_main` и `secreate_emulator`. Все эти параметры переопределяются переменными окружения. Имя проекта задаётся через `-p secreate` или `COMPOSE_PROJECT_NAME`; для сервисов задан `restart: unless-stopped`.
 56. Единая проверка контрактов — `bash scripts/contracts/verify.sh`: Redocly CLI 2.87.0 с ruleset `recommended` без отключённых правил и статические проверки полноты/согласованности. Негативный регрессионный набор запускается через `npm --prefix scripts/contracts run test:negative`.
+57. Smoke шага 0 — `bash scripts/smoke/run.sh`. Он проверяет чистый Compose-запуск, health endpoints, placeholder-страницы и их JS-бандлы, раздельные PostgreSQL 16, независимость эмулятора при остановленных основных backend/frontend, повторный `up` без пересоздания и полный restart. При выходе удаляются только контейнеры и сеть проекта `secreate`; тома сохраняются.
+58. В build-stage эмулятора `MAVEN_CONFIG` очищается только для `mvnw`, чтобы legacy-скрипт не передавал путь Maven как lifecycle phase. Health check frontend использует `127.0.0.1`, поскольку Nginx слушает IPv4, а `localhost` в Alpine может разрешаться в `::1`.
