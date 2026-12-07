@@ -6,7 +6,7 @@
 
 **Стартовые пути.** `backend/src/main/java/.../<назначенный модуль>/` и `backend/src/test/`; точный пакет Java и соседние классы берутся из карточки, без обзора всего backend.
 
-**Владение.** Назначенный пакет `task`, `security`, `integration`, `report`, `audit`, `inbound errors` или `external service` и его тесты.
+**Владение.** Назначенный физический пакет `task`, `security`, `integration`, `report`, `audit` или `externalservice`, либо его согласованный подпакет и тесты. Например, inbound errors относится к `integration`, а не к отдельному каталогу с пробелами в имени.
 
 **Вход.** API-контракт, бизнес-правила, схема БД и список разрешённых путей.
 
