@@ -10,17 +10,17 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Чистое применение полной цепочки V1–V3 к пустой PostgreSQL 16: версии
+ * Чистое применение полной цепочки V1–V4 к пустой PostgreSQL 16: версии
  * накатываются по порядку, успешно и только один раз.
  */
 class FullChainCleanApplyTest extends RegressionTestBase {
 
     @Test
-    void fullChainAppliesThreeMigrationsInOrder() {
+    void fullChainAppliesFourMigrationsInOrder() {
         MigrateResult result = migrateFullChain();
 
-        assertThat(result.migrationsExecuted).isEqualTo(3);
-        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3");
+        assertThat(result.migrationsExecuted).isEqualTo(4);
+        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3", "4");
     }
 
     @Test
@@ -28,13 +28,13 @@ class FullChainCleanApplyTest extends RegressionTestBase {
         migrateFullChain();
 
         MigrationInfo[] applied = flyway.info().applied();
-        assertThat(applied).hasSize(3);
-        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3");
+        assertThat(applied).hasSize(4);
+        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3", "4");
         assertThat(flyway.info().pending()).isEmpty();
     }
 
     @Test
-    void allContractTablesFromThreeGroupsExist() throws Exception {
+    void allContractTablesFromFourGroupsExist() throws Exception {
         migrateFullChain();
 
         List<String> expectedTables = List.of(
@@ -44,7 +44,9 @@ class FullChainCleanApplyTest extends RegressionTestBase {
                 "delivery_queue", "manual_closures", "delivery_operations", "received_results",
                 "reconciliation_runs", "reconciliation_cursor", "reconciliation_findings",
                 // V3 (WP-01-04)
-                "inbound_errors", "inbound_error_attempts", "action_keys", "task_history");
+                "inbound_errors", "inbound_error_attempts", "action_keys", "task_history",
+                // V4 (WP-02-01)
+                "user_sessions");
         for (String table : expectedTables) {
             assertThat(tableExists(connection, table)).as("table %s", table).isTrue();
         }

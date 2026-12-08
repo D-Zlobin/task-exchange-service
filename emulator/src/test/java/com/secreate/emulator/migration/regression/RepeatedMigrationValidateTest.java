@@ -11,9 +11,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Повторное применение и валидация полной цепочки V1–V2: второй migrate ничего
- * не накатывает и не дублирует сид пресета, checksum не меняются, validate
- * проходит и после появления данных.
+ * Повторное применение и валидация полной цепочки V1–V3: второй migrate ничего
+ * не накатывает и не дублирует сид пресета и владельца, checksum не меняются,
+ * validate проходит и после появления данных.
  */
 class RepeatedMigrationValidateTest extends RegressionTestBase {
 
@@ -41,7 +41,7 @@ class RepeatedMigrationValidateTest extends RegressionTestBase {
         insertIncomingOperation(connection, taskId, UUID.randomUUID(), "ACCEPTED");
 
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
-        assertThat(schemaHistoryChecksums()).hasSize(2);
+        assertThat(schemaHistoryChecksums()).hasSize(3);
     }
 
     @Test
@@ -51,7 +51,7 @@ class RepeatedMigrationValidateTest extends RegressionTestBase {
         try (var statement = connection.createStatement();
              ResultSet rs = statement.executeQuery(
                      "SELECT version, type, success FROM flyway_schema_history ORDER BY installed_rank")) {
-            for (int expectedVersion = 1; expectedVersion <= 2; expectedVersion++) {
+            for (int expectedVersion = 1; expectedVersion <= 3; expectedVersion++) {
                 assertThat(rs.next()).as("row for version %s", expectedVersion).isTrue();
                 assertThat(rs.getString(1)).isEqualTo(String.valueOf(expectedVersion));
                 assertThat(rs.getString(2)).isEqualTo("SQL");

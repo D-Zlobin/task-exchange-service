@@ -5,6 +5,24 @@ spring:
     active: local
   datasource:
     driver-class-name: org.postgresql.Driver
+  mvc:
+    # Необработанные пути бросают NoHandlerFoundException → единый JSON 404
+    # из ApiExceptionHandler вместо пустого ответа контейнера.
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+  autoconfigure:
+    # Аутентификация — собственная (серверные сессии user_sessions); генерируемая
+    # учётная запись не нужна и не должна попадать в логи.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+secreate:
+  security:
+    # Срок жизни серверной сессии и Max-Age cookie SECREATE_SESSION.
+    session-ttl: PT8H
+    cookie-secure: ${SECREATE_COOKIE_SECURE:false}
+    cookie-name: SECREATE_SESSION
 
 server:
   port: 8080

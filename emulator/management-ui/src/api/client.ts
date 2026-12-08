@@ -23,6 +23,8 @@ export type ExternalExecutionsPage = components['schemas']['ExternalExecutionsPa
 export type ExternalResultsPage = components['schemas']['ExternalResultsPage']
 export type ExternalAuditPage = components['schemas']['ExternalAuditPage']
 export type ErrorResponse = components['schemas']['ErrorResponse']
+export type OwnerLoginRequest = components['schemas']['OwnerLoginRequest']
+export type OwnerView = components['schemas']['OwnerView']
 
 export type FieldError = { field: string; message: string }
 
@@ -88,13 +90,25 @@ function toManagementApiError(status: number, url: string, body: unknown): Manag
   return new ManagementApiError({ status, code, message, path, fieldErrors })
 }
 
-async function managementRequest<T>(path: string, query?: QueryParams): Promise<T> {
-  const url = managementUrl(path, query)
+export type ManagementRequestOptions = {
+  method?: 'GET' | 'POST'
+  body?: unknown
+  query?: QueryParams
+}
+
+async function managementRequest<T>(path: string, options: ManagementRequestOptions = {}): Promise<T> {
+  const url = managementUrl(path, options.query)
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
   let response: Response
   try {
     response = await fetch(url, {
+      method: options.method ?? 'GET',
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch (cause) {
     throw new ManagementNetworkError(`Сетевой сбой: не удалось обратиться к ${url}`, { cause })
@@ -132,21 +146,28 @@ export const DEFAULT_SORT = {
 } as const
 
 export const managementApi = {
+  getMe: () => managementRequest<OwnerView>('/me'),
+
+  login: (credentials: OwnerLoginRequest) =>
+    managementRequest<OwnerView>('/auth/login', { method: 'POST', body: credentials }),
+
+  logout: () => managementRequest<void>('/auth/logout', { method: 'POST' }),
+
   getState: () => managementRequest<EmulatorStateView>('/state'),
 
   listTasks: (params: PageRequest & { query?: string; status?: ExternalTaskStatus } = {}) =>
-    managementRequest<ExternalTasksPage>('/tasks', params),
+    managementRequest<ExternalTasksPage>('/tasks', { query: params }),
 
   getTask: (businessTaskId: string) =>
     managementRequest<ExternalTaskDetail>(`/tasks/${encodeURIComponent(businessTaskId)}`),
 
   listOperations: (
     params: PageRequest & { businessTaskId?: string; outcome?: OperationOutcome } = {},
-  ) => managementRequest<ExternalOperationsPage>('/operations', params),
+  ) => managementRequest<ExternalOperationsPage>('/operations', { query: params }),
 
   listExecutions: (
     params: PageRequest & { businessTaskId?: string; outcome?: ExecutionOutcome } = {},
-  ) => managementRequest<ExternalExecutionsPage>('/executions', params),
+  ) => managementRequest<ExternalExecutionsPage>('/executions', { query: params }),
 
   listResults: (
     params: PageRequest & {
@@ -155,8 +176,8 @@ export const managementApi = {
       source?: ResultSource
       deliveryStatus?: DeliveryStatus
     } = {},
-  ) => managementRequest<ExternalResultsPage>('/results', params),
+  ) => managementRequest<ExternalResultsPage>('/results', { query: params }),
 
   listAudit: (params: PageRequest & { action?: AuditAction } = {}) =>
-    managementRequest<ExternalAuditPage>('/audit', params),
+    managementRequest<ExternalAuditPage>('/audit', { query: params }),
 }

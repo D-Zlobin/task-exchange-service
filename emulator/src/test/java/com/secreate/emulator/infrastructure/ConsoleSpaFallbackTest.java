@@ -65,12 +65,18 @@ class ConsoleSpaFallbackTest {
         assertThat(health.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(health.getBody()).contains("\"status\":\"UP\"");
 
-        for (String apiPath : List.of("/actuator/unknown-endpoint", "/management/api/tasks",
-                "/management/api", "/external-api/tasks", "/external-api")) {
-            ResponseEntity<String> response = restTemplate.getForEntity(apiPath, String.class);
-            assertThat(response.getStatusCode()).as("GET %s", apiPath).isEqualTo(HttpStatus.NOT_FOUND);
-            assertThat(response.getBody()).as("GET %s", apiPath).doesNotContain(INDEX_MARKER);
+        // С WP-02-03 весь /management/api/** защищён серверной сессией владельца:
+        // анонимный запрос отклоняется фильтром безопасности ещё до маршрутизации.
+        for (String path : List.of("/management/api", "/management/api/tasks",
+                "/external-api/tasks", "/external-api")) {
+            ResponseEntity<String> protectedApi = restTemplate.getForEntity(path, String.class);
+            assertThat(protectedApi.getStatusCode()).as("GET %s", path).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(protectedApi.getBody()).as("GET %s", path).doesNotContain(INDEX_MARKER);
         }
+
+        ResponseEntity<String> unknownActuator = restTemplate.getForEntity("/actuator/unknown-endpoint", String.class);
+        assertThat(unknownActuator.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(unknownActuator.getBody()).doesNotContain(INDEX_MARKER);
     }
 
     @Test
@@ -80,10 +86,11 @@ class ConsoleSpaFallbackTest {
         ResponseEntity<String> response = restTemplate.exchange("/management/api/unknown",
                 HttpMethod.GET, new HttpEntity<>(headers), String.class);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        // Анонимный доступ к управляющему контуру закрыт сессией владельца (WP-02-03).
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(response.getBody())
-                .contains("\"status\":404")
-                .contains("Not Found")
+                .contains("\"status\":401")
+                .contains("\"code\":\"UNAUTHORIZED\"")
                 .doesNotContain(INDEX_MARKER);
     }
 

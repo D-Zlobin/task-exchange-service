@@ -14,7 +14,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-function stubFetch(impl: (input: RequestInfo | URL) => Promise<Response>) {
+function stubFetch(impl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>) {
   const fetchMock = vi.fn(impl)
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -114,6 +114,9 @@ describe('клиент управляющего API', () => {
   it('ни при каких вызовах не обращается к /api/ основного приложения', async () => {
     const fetchMock = stubFetch(async () => jsonResponse(EMPTY_PAGE))
 
+    await managementApi.getMe()
+    await managementApi.login({ login: 'owner', password: 'owner-password' })
+    await managementApi.logout()
     await managementApi.getState()
     await managementApi.listTasks()
     await managementApi.getTask(TASK_ID)
@@ -123,7 +126,7 @@ describe('клиент управляющего API', () => {
     await managementApi.listAudit()
 
     const urls = requestedUrls(fetchMock)
-    expect(urls).toHaveLength(7)
+    expect(urls).toHaveLength(10)
     for (const url of urls) {
       expect(url.startsWith(`${MANAGEMENT_API_PREFIX}/`)).toBe(true)
       expect(url.startsWith('/api/')).toBe(false)
@@ -190,5 +193,66 @@ describe('клиент управляющего API', () => {
     stubFetch(async () => new Response(null, { status: 204 }))
 
     await expect(managementApi.getState()).resolves.toBeUndefined()
+  })
+})
+
+describe('аутентификация владельца', () => {
+  it('getMe читает GET /management/api/me', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ login: 'owner' }))
+
+    const owner = await managementApi.getMe()
+
+    expect(owner.login).toBe('owner')
+    expect(requestedUrls(fetchMock)).toEqual(['/management/api/me'])
+    expect((fetchMock.mock.calls[0][1] as RequestInit | undefined)?.method ?? 'GET').toBe('GET')
+  })
+
+  it('login отправляет JSON в POST /management/api/auth/login с same-origin credentials', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ login: 'owner' }))
+
+    const owner = await managementApi.login({ login: 'owner', password: 'owner-password' })
+
+    expect(owner.login).toBe('owner')
+    expect(requestedUrls(fetchMock)).toEqual(['/management/api/auth/login'])
+    const init = fetchMock.mock.calls[0][1] as RequestInit
+    expect(init.method).toBe('POST')
+    expect(init.credentials).toBe('same-origin')
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(String(init.body))).toEqual({ login: 'owner', password: 'owner-password' })
+  })
+
+  it('logout выполняет POST /management/api/auth/logout и принимает 204', async () => {
+    const fetchMock = stubFetch(async () => new Response(null, { status: 204 }))
+
+    await expect(managementApi.logout()).resolves.toBeUndefined()
+
+    expect(requestedUrls(fetchMock)).toEqual(['/management/api/auth/logout'])
+    const init = fetchMock.mock.calls[0][1] as RequestInit
+    expect(init.method).toBe('POST')
+    expect(init.credentials).toBe('same-origin')
+    expect(init.body).toBeUndefined()
+  })
+
+  it('неверные данные входа дают ManagementApiError со статусом 401', async () => {
+    stubFetch(async () =>
+      jsonResponse(
+        {
+          timestamp: '2026-12-08T00:00:00Z',
+          status: 401,
+          code: 'BAD_CREDENTIALS',
+          message: 'Неверный логин или пароль владельца',
+          path: '/management/api/auth/login',
+        },
+        401,
+      ),
+    )
+
+    const error = await managementApi
+      .login({ login: 'owner', password: 'wrong-password' })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ManagementApiError)
+    expect((error as ManagementApiError).status).toBe(401)
+    expect((error as ManagementApiError).code).toBe('BAD_CREDENTIALS')
   })
 })

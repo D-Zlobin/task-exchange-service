@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/Layout'
+import { AuthProvider } from './features/auth/OwnerAuthContext'
 import AuditPage from './pages/AuditPage'
 import ExecutionsPage from './pages/ExecutionsPage'
 import LoginPage from './pages/LoginPage'
@@ -21,9 +22,9 @@ export function AppRoutes() {
         <Route path="executions" element={<ExecutionsPage />} />
         <Route path="results" element={<ResultsPage />} />
         <Route path="audit" element={<AuditPage />} />
-        <Route path="login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+      <Route path="/login" element={<LoginPage />} />
     </Routes>
   )
 }
@@ -31,7 +32,9 @@ export function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
     </BrowserRouter>
   )
 }

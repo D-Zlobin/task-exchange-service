@@ -79,6 +79,27 @@ type GetOkBody<P extends keyof paths> = paths[P] extends {
     : never
   : never
 
+type PostOperation<P extends keyof paths> = NonNullable<paths[P]['post']>
+
+type PostPaths = {
+  [P in keyof paths]: PostOperation<P> extends never ? never : P
+}[keyof paths]
+
+type PostOkBody<P extends keyof paths> = PostOperation<P> extends { responses: infer Responses }
+  ? Responses extends { 200: { content: { 'application/json': infer Body } } }
+    ? Body
+    : Responses extends { 204: unknown }
+      ? undefined
+      : never
+  : never
+
+/** Тело JSON-запроса операции post контракта; undefined, если тела нет. */
+export type PostRequestBody<P extends keyof paths> = PostOperation<P> extends {
+  requestBody: { content: { 'application/json': infer Body } }
+}
+  ? Body
+  : undefined
+
 export interface ApiGetOptions {
   pathParams?: Record<string, string>
   query?: QueryParams
@@ -137,4 +158,42 @@ export async function apiGet<P extends keyof paths>(path: P, options?: ApiGetOpt
     return undefined as GetOkBody<P>
   }
   return (await response.json()) as GetOkBody<P>
+}
+
+/**
+ * Типизированный POST с JSON-телом по сгенерированным paths: путь проверяется
+ * на вхождение в контракт, тело сериализуется в JSON, credentials same-origin,
+ * чтобы серверная сессия в cookie применялась. Ответ 204 не имеет тела.
+ * Серверные сбои несут ErrorResponse и превращаются в ApiError.
+ */
+export async function apiPostJson<P extends PostPaths>(
+  path: P,
+  body: PostRequestBody<P>,
+  options?: ApiGetOptions,
+): Promise<PostOkBody<P>> {
+  const url = buildUrl(path, options)
+  let response: Response
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (cause) {
+    throw ApiError.network(cause)
+  }
+  if (!response.ok) {
+    let body: unknown = null
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
+    throw ApiError.http(response.status, body)
+  }
+  if (response.status === 204) {
+    return undefined as PostOkBody<P>
+  }
+  return (await response.json()) as PostOkBody<P>
 }

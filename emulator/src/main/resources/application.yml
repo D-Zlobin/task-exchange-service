@@ -7,9 +7,18 @@ spring:
     url: ${EMULATOR_DB_URL:jdbc:postgresql://localhost:5433/secreate_emulator}
     username: ${EMULATOR_DB_USERNAME:secreate}
     password: ${EMULATOR_DB_PASSWORD:secreate}
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
 
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: EMULATOR_OWNER_SESSION
+        http-only: true
+        same-site: strict
 
 management:
   endpoints:

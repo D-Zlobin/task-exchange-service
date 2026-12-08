@@ -62,8 +62,8 @@ abstract class ResultsMigrationTestBase {
                 .locations("classpath:db/migration")
                 .load();
         var result = flyway.migrate();
-        if (!result.success || result.migrationsExecuted != 2) {
-            throw new IllegalStateException("Ожидалось два успешных применения V1–V2, получено: "
+        if (!result.success || result.migrationsExecuted != 3) {
+            throw new IllegalStateException("Ожидалось три успешных применения V1–V3, получено: "
                     + result.migrationsExecuted);
         }
         return new MigratedDatabase(flyway, DriverManager.getConnection(

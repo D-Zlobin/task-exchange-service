@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiGet } from '../api/client'
+import { ApiError, apiGet, apiPostJson } from '../api/client'
 import { jsonResponse } from './fetch-mock'
 
 afterEach(() => {
@@ -72,5 +72,84 @@ describe('apiGet: типизированный клиент /api/', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
 
     await expect(apiGet('/api/me')).rejects.toMatchObject({ kind: 'network', status: null })
+  })
+})
+
+describe('apiPostJson: типизированный POST /api/', () => {
+  it('отправляет JSON с credentials same-origin и возвращает тело ответа', async () => {
+    const user = { login: 'initiator', displayName: 'Иван Инициатор', role: 'INITIATOR' }
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(user))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await apiPostJson('/api/auth/login', { login: 'initiator', password: 'secret' })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/login',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: expect.objectContaining({
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify({ login: 'initiator', password: 'secret' }),
+      }),
+    )
+    expect(result).toEqual(user)
+  })
+
+  it('принимает 204 без тела для logout', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(null, 204))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiPostJson('/api/auth/logout', undefined)).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/logout',
+      expect.objectContaining({ method: 'POST', body: undefined }),
+    )
+  })
+
+  it('отклоняет пути вне /api/', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+
+    await expect(apiPostJson('/management/api/auth/login' as '/api/auth/login', { login: 'a', password: 'b' })).rejects.toThrow(
+      /только пути \/api\//,
+    )
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled()
+  })
+
+  it('серверную ошибку входа превращает в ApiError с полями контракта', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          {
+            timestamp: '2026-12-08T10:00:00Z',
+            status: 401,
+            code: 'UNAUTHORIZED',
+            message: 'Неверный логин или пароль',
+            path: '/api/auth/login',
+          },
+          401,
+        ),
+      ),
+    )
+
+    const failure = apiPostJson('/api/auth/login', { login: 'initiator', password: 'wrong' })
+
+    await expect(failure).rejects.toBeInstanceOf(ApiError)
+    await expect(failure).rejects.toMatchObject({
+      kind: 'http',
+      status: 401,
+      code: 'UNAUTHORIZED',
+      message: 'Неверный логин или пароль',
+      path: '/api/auth/login',
+    })
+  })
+
+  it('сетевой сбой POST превращает в ApiError kind=network', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+
+    await expect(apiPostJson('/api/auth/logout', undefined)).rejects.toMatchObject({ kind: 'network', status: null })
   })
 })

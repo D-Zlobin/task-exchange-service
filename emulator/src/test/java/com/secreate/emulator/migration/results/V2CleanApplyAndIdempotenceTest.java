@@ -11,13 +11,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class V2CleanApplyAndIdempotenceTest extends ResultsMigrationTestBase {
 
     @Test
-    void cleanDatabaseReceivesBothMigrationsAndAllTables() throws Exception {
+    void cleanDatabaseReceivesAllMigrationsAndAllTables() throws Exception {
         var applied = db.flyway().info().applied();
-        assertThat(applied).hasSize(2);
+        assertThat(applied).hasSize(3);
         assertThat(applied[0].getVersion().toString()).isEqualTo("1");
         assertThat(applied[0].getDescription()).isEqualTo("create owner tasks operations and executions");
         assertThat(applied[1].getVersion().toString()).isEqualTo("2");
         assertThat(applied[1].getDescription()).isEqualTo("create results delivery scenario keys and audit");
+        assertThat(applied[2].getVersion().toString()).isEqualTo("3");
+        assertThat(applied[2].getDescription()).isEqualTo("seed demo owner");
 
         assertThat(baseTableNames()).containsExactlyInAnyOrder(
                 "owner_account", "external_task", "incoming_operation", "execution",

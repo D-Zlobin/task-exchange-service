@@ -60,6 +60,9 @@ services:
       MAIN_DB_URL: jdbc:postgresql://main-db:5432/${MAIN_DB_NAME:-secreate_main}
       MAIN_DB_USERNAME: ${MAIN_DB_USER:-secreate}
       MAIN_DB_PASSWORD: ${MAIN_DB_PASSWORD:-secreate}
+      # Сервисный токен вызовов эмулятора (/external-api/); основной backend
+      # использует то же значение для X-Service-Token.
+      EMULATOR_SERVICE_TOKEN: ${EMULATOR_SERVICE_TOKEN:-secreate-local-service-token}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -84,6 +87,8 @@ services:
       EMULATOR_DB_URL: jdbc:postgresql://emulator-db:5432/${EMULATOR_DB_NAME:-secreate_emulator}
       EMULATOR_DB_USERNAME: ${EMULATOR_DB_USER:-secreate}
       EMULATOR_DB_PASSWORD: ${EMULATOR_DB_PASSWORD:-secreate}
+      # Ожидаемый X-Service-Token внешнего контура; переопределяется в среде.
+      EMULATOR_SERVICE_TOKEN: ${EMULATOR_SERVICE_TOKEN:-secreate-local-service-token}
     ports:
       - "${EMULATOR_PORT:-8081}:8080"
     depends_on:

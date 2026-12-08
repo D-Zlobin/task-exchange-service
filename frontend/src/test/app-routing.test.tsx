@@ -1,20 +1,99 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
-import { AppRoutes } from '../App'
+import { screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { meAnonymous, meAuthenticated, DEMO_USERS, stubFetchRoutes } from './auth-helpers'
+import { renderAppAt } from './render-app'
 
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
-    </MemoryRouter>,
-  )
-}
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
-describe('AppRoutes: маршруты-заглушки', () => {
+describe('AppRoutes: ролевая навигация и защита маршрутов', () => {
+  it('анонимного посетителя защищённый маршрут перенаправляет на вход', async () => {
+    stubFetchRoutes(meAnonymous())
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument()
+  })
+
+  it('корень перенаправляет вошедшего в реестр заданий', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt('/')
+
+    expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+  })
+
   it.each([
-    ['/login', 'Вход'],
     ['/tasks', 'Реестр заданий'],
+    ['/tasks/11111111-2222-3333-4444-555555555555', 'Карточка задания'],
+    ['/reports/executions', 'Отчёт фактического успеха'],
+  ] as const)('вошедшему инициатору путь %s показывает заглушку «%s»', async (path, heading) => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt(path)
+
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+  })
+
+  it('инициатору /tasks/new открывает восстанавливаемый черновик', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt('/tasks/new')
+
+    expect(await screen.findByRole('heading', { name: 'Новое задание' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Название')).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+  })
+
+  it('карточка задания читает businessTaskId из адреса', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt('/tasks/11111111-2222-3333-4444-555555555555')
+
+    expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
+    expect(screen.getByText(/11111111-2222-3333-4444-555555555555/)).toBeInTheDocument()
+  })
+
+  it('меню инициатора не содержит операторских разделов и входящих ошибок', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('link', { name: 'Создать задание' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Отчёты' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Входящие ошибки' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Внешний сервис' })).not.toBeInTheDocument()
+  })
+
+  it('меню оператора содержит операторские разделы без создания задания', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('link', { name: 'Входящие ошибки' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Внешний сервис' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Создать задание' })).not.toBeInTheDocument()
+  })
+
+  it('меню руководителя содержит только чтение', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.MANAGER))
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('link', { name: 'Входящие ошибки' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Внешний сервис' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Отчёты' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Создать задание' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['OPERATOR', '/tasks/new'],
+    ['MANAGER', '/tasks/new'],
+    ['INITIATOR', '/inbound-errors'],
+    ['INITIATOR', '/external-service'],
+    ['INITIATOR', '/external-service/operations'],
+  ] as const)('прямой запрещённый маршрут %s %s показывает экран запрета', async (role, path) => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS[role]))
+    renderAppAt(path)
+
+    expect(await screen.findByText('Доступ к этому разделу запрещён')).toBeInTheDocument()
+  })
+
+  it.each([
     ['/inbound-errors', 'Входящие ошибки'],
     ['/external-service', 'Внешний сервис: состояние'],
     ['/external-service/tasks', 'Внешние задания'],
@@ -22,30 +101,25 @@ describe('AppRoutes: маршруты-заглушки', () => {
     ['/external-service/executions', 'Внешние исполнения'],
     ['/external-service/results', 'Внешние результаты'],
     ['/external-service/audit', 'Внешний аудит'],
-    ['/reports/executions', 'Отчёт фактического успеха'],
-  ])('путь %s показывает заглушку «%s» с пометкой о будущей функциональности', (path, heading) => {
-    renderAt(path)
+  ] as const)('оператору путь %s показывает заглушку «%s»', async (path, heading) => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
+    renderAppAt(path)
 
-    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
     expect(screen.getByText(/появ[^ ]+ позже/i)).toBeInTheDocument()
   })
 
-  it('карточка задания читает businessTaskId из адреса', () => {
-    renderAt('/tasks/11111111-2222-3333-4444-555555555555')
+  it('руководителю доступен внешний сервис только для чтения', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.MANAGER))
+    renderAppAt('/external-service')
 
-    expect(screen.getByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
-    expect(screen.getByText(/11111111-2222-3333-4444-555555555555/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Внешний сервис: состояние' })).toBeInTheDocument()
   })
 
-  it('корень перенаправляет на реестр заданий', () => {
-    renderAt('/')
+  it('неизвестный адрес показывает заглушку «Страница не найдена»', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    renderAppAt('/no-such-page')
 
-    expect(screen.getByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
-  })
-
-  it('неизвестный адрес показывает заглушку «Страница не найдена»', () => {
-    renderAt('/no-such-page')
-
-    expect(screen.getByRole('heading', { name: 'Страница не найдена' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeInTheDocument()
   })
 })

@@ -34,7 +34,7 @@ class EmulatorRestartTest {
         Map<String, Integer> checksumsAfterFirstStart;
         ConfigurableApplicationContext first = start(properties);
         try {
-            assertThat(appliedVersions(first)).containsExactly("1", "2");
+            assertThat(appliedVersions(first)).containsExactly("1", "2", "3");
             checksumsAfterFirstStart = appliedChecksums(first);
         } finally {
             first.close();
@@ -42,7 +42,7 @@ class EmulatorRestartTest {
 
         ConfigurableApplicationContext second = start(properties);
         try {
-            assertThat(appliedVersions(second)).containsExactly("1", "2");
+            assertThat(appliedVersions(second)).containsExactly("1", "2", "3");
             Flyway flyway = second.getBean(Flyway.class);
             assertThat(flyway.info().pending()).isEmpty();
             var result = flyway.migrate();

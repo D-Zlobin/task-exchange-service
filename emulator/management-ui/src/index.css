@@ -33,6 +33,81 @@ body {
   gap: 0.25rem;
 }
 
+.app-header__user-area {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-header__user {
+  color: #cfd4dc;
+}
+
+.app-header__user strong {
+  color: #ffffff;
+}
+
+.button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #c4c9d2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1f2329;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.login-card {
+  max-width: 26rem;
+  padding: 1.25rem 1.5rem;
+  background: #ffffff;
+  border: 1px solid #d5d9df;
+  border-radius: 8px;
+}
+
+.login-card form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.field > span {
+  font-size: 0.9rem;
+  color: #3a404b;
+}
+
+.field input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #c4c9d2;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.field input:focus {
+  outline: 2px solid #3a6fd8;
+  outline-offset: 0;
+  border-color: #3a6fd8;
+}
+
+.form-error {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  background: #fdf1f0;
+  border: 1px solid #d0453e;
+  border-radius: 6px;
+  color: #8a1f1a;
+}
+
 .nav-link {
   color: #cfd4dc;
   text-decoration: none;

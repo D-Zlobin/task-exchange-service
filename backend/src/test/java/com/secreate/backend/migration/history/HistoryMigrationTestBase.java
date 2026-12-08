@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  * на Testcontainers, к которому миграции основной БД применяются напрямую через
  * Flyway API и JDBC. Spring DataSource и контекст приложения не используются.
  * База независима от migration/core/: старый base ориентирован только на V1,
- * здесь применяется вся цепочка classpath:db/migration (V1…V3).
+ * здесь применяется вся цепочка classpath:db/migration (V1…V4).
  */
 abstract class HistoryMigrationTestBase {
 
