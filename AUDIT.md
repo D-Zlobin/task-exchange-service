@@ -1,7 +1,10 @@
 # AUDIT.md — аудит Kimi Code в проекте Secreate
 
 Инфраструктура настроена по `docs/kimi-code-audit/01 Настройка и проверка перед разработкой.md`.
-Все запуски Kimi Code в этом проекте идут через обёртку аудита.
+Все запуски Kimi Code в этом проекте идут через обёртку аудита. Инструменты
+`tools/audit/` используются только этим локальным контуром, не входят в сборку
+или проверки приложения и не версионируются. Сохраняйте их локальную копию;
+после нового clone её необходимо восстановить отдельно перед запусками аудита.
 
 ## Команда обычного запуска
 
@@ -40,7 +43,7 @@ python3 tools/audit/audit_run.py --task "..." --stage <stage> \
 | Изолированная среда (конфиг, сессии, логи) | `.kimi-code-home/` |
 | Учётные данные | `.kimi-code-home/credentials/`, `.kimi-code-home/oauth/` |
 | Исполняемый обработчик Hook | `.kimi-code-home/hooks/audit_hook.py` |
-| Канонический исходник Hook | `tools/audit/audit_hook.py` |
+| Локальный канонический исходник Hook | `tools/audit/audit_hook.py` |
 | Whitelist разрешённых проектов | `.kimi-code-home/audit-projects.json` |
 | Регистрация событий (20 правил `[[hooks]]`) | `.kimi-code-home/config.toml` |
 | Обёртка запуска | `tools/audit/audit_run.py` |
@@ -50,7 +53,7 @@ python3 tools/audit/audit_run.py --task "..." --stage <stage> \
 | Реестры (производные) | `ai-audit/registry/` |
 | Экспорты сессий | `ai-audit/exports/` |
 
-Канонический исходник Hook версионируется; исполняемая копия в
+Канонический исходник Hook хранится только локально; исполняемая копия в
 `.kimi-code-home/hooks/` обновляется только осознанно, с записью в
 `ai-audit/bootstrap/setup_log.jsonl` (валидатор сверяет sha256 обеих копий).
 
@@ -62,8 +65,9 @@ python3 tools/audit/audit_run.py --task "..." --stage <stage> \
 `.kimi-code-home/config.toml.backup-20261206T231612Z`.
 
 **Внимание:** `.kimi-code-home/` содержит учётные данные. Его нельзя коммитить,
-передавать целиком или включать в `agent-sessions.zip`. `.kimi-code-home/` и
-`ai-audit/` внесены в `.gitignore` (проверяется `git check-ignore`). Для сдачи
+передавать целиком или включать в `agent-sessions.zip`. `.kimi-code-home/`,
+`ai-audit/` и локальные `tools/audit/` внесены в `.gitignore` (проверяется
+`git check-ignore`). Для сдачи
 используются только подготовленные и очищенные экспорты из `ai-audit/exports/`.
 
 ## Поддерживаемые режимы
