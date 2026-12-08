@@ -8,10 +8,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Read-only управляющий API консоли владельца: сводка эмулятора, реестр
- * внешних заданий, карточка задания и журналы операций и исполнений. Доступ —
- * только с серверной сессией владельца (ROLE_OWNER), см. OwnerSecurityConfig.
- * Контур не изменяет журналы и счётчики и не возвращает внутренние состояния
- * основного приложения.
+ * внешних заданий, карточка задания и журналы операций, исполнений и
+ * исходящих результатов с попытками доставки. Доступ — только с серверной
+ * сессией владельца (ROLE_OWNER), см. OwnerSecurityConfig. Контур не изменяет
+ * журналы и счётчики и не возвращает внутренние состояния основного
+ * приложения.
  */
 @RestController
 @RequestMapping("/management/api")
@@ -58,5 +59,16 @@ public class ManagementReadController {
                                              @RequestParam(required = false) Integer size,
                                              @RequestParam(required = false) String sort) {
         return readService.executions(businessTaskId, outcome, page, size, sort);
+    }
+
+    @GetMapping("/results")
+    public ExternalResultsPage results(@RequestParam(required = false) String businessTaskId,
+                                       @RequestParam(required = false) String outcome,
+                                       @RequestParam(required = false) String source,
+                                       @RequestParam(required = false) String deliveryStatus,
+                                       @RequestParam(required = false) Integer page,
+                                       @RequestParam(required = false) Integer size,
+                                       @RequestParam(required = false) String sort) {
+        return readService.results(businessTaskId, outcome, source, deliveryStatus, page, size, sort);
     }
 }

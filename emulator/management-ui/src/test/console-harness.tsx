@@ -135,6 +135,20 @@ export function executionEntry(executionId: number, businessTaskId: string, over
   }
 }
 
+export function resultEntry(sequence: number, resultId: string, overrides: Record<string, unknown> = {}) {
+  return {
+    sequence,
+    resultId,
+    businessTaskId: TASK_ID_A,
+    operationId: OPERATION_ID_1,
+    outcome: 'SUCCESS',
+    source: 'EXECUTION',
+    occurredAt: '2026-12-08T10:16:00Z',
+    delivery: { status: 'PENDING', attempts: 0, lastAttemptAt: null, deliveredAt: null },
+    ...overrides,
+  }
+}
+
 export interface PageMeta {
   page?: number
   size?: number
@@ -156,6 +170,7 @@ interface ConsoleData {
   taskDetail?: unknown
   operations?: unknown
   executions?: unknown
+  results?: unknown
 }
 
 /**
@@ -198,6 +213,9 @@ export function consoleDataHandler(data: ConsoleData = {}) {
     }
     if (url.startsWith('/management/api/executions')) {
       return jsonResponse(echoPageMeta(url, data.executions ?? pageOf([], { size: 10 })))
+    }
+    if (url.startsWith('/management/api/results')) {
+      return jsonResponse(echoPageMeta(url, data.results ?? pageOf([], { size: 10 })))
     }
     return apiErrorResponse(404, 'NOT_FOUND', `Неизвестный путь консоли: ${url}`, url)
   }

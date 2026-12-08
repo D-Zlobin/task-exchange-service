@@ -36,6 +36,10 @@ public class ManagementReadService {
     private static final Set<String> OPERATION_OUTCOMES = Set.of(
             "ACCEPTED", "TEMPORARY_ERROR", "PERMANENT_REJECTION");
     private static final Set<String> EXECUTION_OUTCOMES = Set.of("SUCCESS", "FAILURE");
+    private static final Set<String> RESULT_OUTCOMES = Set.of("SUCCESS", "FAILURE");
+    private static final Set<String> RESULT_SOURCES = Set.of("EXECUTION", "CORRECTED");
+    private static final Set<String> DELIVERY_STATUSES = Set.of(
+            "PENDING", "SCHEDULED_DELAY", "HELD", "DELIVERED");
 
     /** Контрактные поля сортировки реестра заданий (первое — по умолчанию). */
     private static final Map<String, String> TASK_SORT_COLUMNS = new LinkedHashMap<>();
@@ -43,6 +47,8 @@ public class ManagementReadService {
     private static final Map<String, String> OPERATION_SORT_COLUMNS = new LinkedHashMap<>();
     /** Контрактные поля сортировки журнала исполнений (первое — по умолчанию). */
     private static final Map<String, String> EXECUTION_SORT_COLUMNS = new LinkedHashMap<>();
+    /** Контрактные поля сортировки журнала результатов (первое — по умолчанию). */
+    private static final Map<String, String> RESULT_SORT_COLUMNS = new LinkedHashMap<>();
 
     static {
         TASK_SORT_COLUMNS.put("createdAt", "t.created_at");
@@ -54,6 +60,9 @@ public class ManagementReadService {
         EXECUTION_SORT_COLUMNS.put("occurredAt", "e.completed_at");
         EXECUTION_SORT_COLUMNS.put("executionId", "e.id");
         EXECUTION_SORT_COLUMNS.put("businessTaskId", "t.business_task_id");
+        RESULT_SORT_COLUMNS.put("sequence", "r.seq");
+        RESULT_SORT_COLUMNS.put("occurredAt", "r.occurred_at");
+        RESULT_SORT_COLUMNS.put("resultId", "r.result_id");
     }
 
     private static final RowMapper<ExternalTaskSummary> TASK_SUMMARY_ROW = (rs, rowNum) -> new ExternalTaskSummary(
@@ -81,6 +90,20 @@ public class ManagementReadService {
             (UUID) rs.getObject("business_task_id"),
             rs.getString("outcome"),
             rs.getObject("occurred_at", OffsetDateTime.class));
+
+    private static final RowMapper<ResultEntry> RESULT_ROW = (rs, rowNum) -> new ResultEntry(
+            rs.getLong("seq"),
+            (UUID) rs.getObject("result_id"),
+            (UUID) rs.getObject("business_task_id"),
+            (UUID) rs.getObject("origin_operation_id"),
+            rs.getString("outcome"),
+            rs.getString("source"),
+            rs.getObject("occurred_at", OffsetDateTime.class),
+            new ResultEntry.DeliveryInfo(
+                    rs.getString("delivery_status"),
+                    rs.getLong("attempts"),
+                    rs.getObject("last_attempt_at", OffsetDateTime.class),
+                    rs.getObject("delivered_at", OffsetDateTime.class)));
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -240,6 +263,58 @@ public class ManagementReadService {
                         + ", e.id " + sortSpec.direction() + " LIMIT ? OFFSET ?",
                 EXECUTION_ROW, append(params, pageSpec.size(), pageSpec.offset()));
         return ExternalExecutionsPage.of(content, pageSpec.page(), pageSpec.size(), totalElements);
+    }
+
+    /**
+     * Журнал исходящих результатов: первичные и исправленные результаты с
+     * монотонным sequence, сводка доставки (состояние, число попыток с
+     * учётом намеренных дублей, время последней попытки и последней успешной
+     * доставки). Только SELECT: журналы, состояния и счётчики не изменяются.
+     * Фильтры — по заданию, исходу, происхождению и состоянию доставки.
+     */
+    public ExternalResultsPage results(String businessTaskId, String outcome, String source,
+                                       String deliveryStatus, Integer page, Integer size, String sort) {
+        PageSpec pageSpec = pageSpec(page, size);
+        SortSpec sortSpec = sortSpec(sort, RESULT_SORT_COLUMNS);
+        UUID businessTaskFilter = optionalUuid(businessTaskId, "businessTaskId");
+        String outcomeFilter = optionalEnum(outcome, "outcome", RESULT_OUTCOMES);
+        String sourceFilter = optionalEnum(source, "source", RESULT_SOURCES);
+        String deliveryStatusFilter = optionalEnum(deliveryStatus, "deliveryStatus", DELIVERY_STATUSES);
+        StringBuilder where = new StringBuilder(" WHERE 1 = 1");
+        List<Object> params = new ArrayList<>();
+        if (businessTaskFilter != null) {
+            where.append(" AND t.business_task_id = ?");
+            params.add(businessTaskFilter);
+        }
+        if (outcomeFilter != null) {
+            where.append(" AND r.outcome = ?");
+            params.add(outcomeFilter);
+        }
+        if (sourceFilter != null) {
+            where.append(" AND r.source = ?");
+            params.add(sourceFilter);
+        }
+        if (deliveryStatusFilter != null) {
+            where.append(" AND r.delivery_status = ?");
+            params.add(deliveryStatusFilter);
+        }
+        long totalElements = count(
+                "SELECT count(*) FROM result r JOIN external_task t ON t.id = r.task_id" + where, params);
+        List<ResultEntry> content = jdbcTemplate.query("""
+                        SELECT r.seq, r.result_id, t.business_task_id, io.operation_id AS origin_operation_id,
+                               r.outcome, r.source, r.occurred_at, r.delivery_status,
+                               (SELECT count(*) FROM delivery_attempt da WHERE da.result_seq = r.seq) AS attempts,
+                               (SELECT max(da.started_at) FROM delivery_attempt da WHERE da.result_seq = r.seq)
+                                   AS last_attempt_at,
+                               (SELECT max(da.finished_at) FROM delivery_attempt da
+                                WHERE da.result_seq = r.seq AND da.status = 'SUCCESS') AS delivered_at
+                        FROM result r
+                        JOIN external_task t ON t.id = r.task_id
+                        LEFT JOIN incoming_operation io ON io.id = r.origin_operation_id
+                        """ + where + " ORDER BY " + sortSpec.column() + " " + sortSpec.direction()
+                        + ", r.seq " + sortSpec.direction() + " LIMIT ? OFFSET ?",
+                RESULT_ROW, append(params, pageSpec.size(), pageSpec.offset()));
+        return ExternalResultsPage.of(content, pageSpec.page(), pageSpec.size(), totalElements);
     }
 
     private long count(String sql, List<Object> params) {

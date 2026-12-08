@@ -33,6 +33,10 @@ import static org.springframework.security.web.util.matcher.AntPathRequestMatche
  *
  * /management/api/ — консоль владельца эмулятора: внутренняя сессия
  * SECREATE_SESSION не даёт на неё прав (denyAll).
+ *
+ * POST /api/integration/results — технический callback внешнего сервиса:
+ * доступ по сервисному токену X-Service-Token (ServiceTokenAuthFilter, роль
+ * EXTERNAL_SERVICE), браузерная сессия на этот путь прав не даёт.
  */
 @Configuration
 @EnableWebSecurity
@@ -44,6 +48,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SessionAuthFilter sessionAuthFilter,
+            ServiceTokenAuthFilter serviceTokenAuthFilter,
             JsonAuthenticationEntryPoint authenticationEntryPoint,
             JsonAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -54,6 +59,7 @@ public class SecurityConfig {
                 .logout(logout -> logout.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(sessionAuthFilter, AuthorizationFilter.class)
+                .addFilterAfter(serviceTokenAuthFilter, SessionAuthFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(antMatcher(GET, "/actuator/health"),
                                 antMatcher(GET, "/actuator/health/**")).permitAll()
@@ -112,6 +118,19 @@ public class SecurityConfig {
     @Bean
     FilterRegistrationBean<SessionAuthFilter> sessionAuthFilterRegistration(SessionAuthFilter filter) {
         FilterRegistrationBean<SessionAuthFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    /**
+     * Сервисная аутентификация callback живёт только в цепочке Spring Security;
+     * регистрация в контейнере отключена, чтобы фильтр не выполнялся повторно
+     * вне цепочки (защищённый путь — POST /api/integration/results).
+     */
+    @Bean
+    FilterRegistrationBean<ServiceTokenAuthFilter> serviceTokenAuthFilterRegistration(
+            ServiceTokenAuthFilter filter) {
+        FilterRegistrationBean<ServiceTokenAuthFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

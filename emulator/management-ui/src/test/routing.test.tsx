@@ -33,6 +33,7 @@ describe('маршруты консоли владельца после WP-02-11
     [`/tasks/${TASK_ID_A}`, 'Карточка внешнего задания', `/management/api/tasks/${TASK_ID_A}`],
     ['/operations', 'Журнал входящих операций', '/management/api/operations'],
     ['/executions', 'Журнал бизнес-исполнений', '/management/api/executions'],
+    ['/results', 'Журнал результатов и доставок', '/management/api/results'],
   ])(
     'маршрут %s показывает экран «%s» и выполняет чтение данных %s после проверки сессии',
     async (path, heading, dataUrl) => {
@@ -46,7 +47,6 @@ describe('маршруты консоли владельца после WP-02-11
   )
 
   it.each<[string, string]>([
-    ['/results', 'Журнал результатов и доставок'],
     ['/audit', 'Внешний аудит действий'],
   ])(
     'маршрут %s остаётся заглушкой шага 1 «%s» и данных не запрашивает',

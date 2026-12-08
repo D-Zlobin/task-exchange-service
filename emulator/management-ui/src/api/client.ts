@@ -22,6 +22,8 @@ export type ExternalOperationsPage = components['schemas']['ExternalOperationsPa
 export type ExternalExecutionsPage = components['schemas']['ExternalExecutionsPage']
 export type ExternalResultsPage = components['schemas']['ExternalResultsPage']
 export type ExternalAuditPage = components['schemas']['ExternalAuditPage']
+export type ReleaseResultsResponse = components['schemas']['ReleaseResultsResponse']
+export type ReleaseDelivery = ReleaseResultsResponse['deliveries'][number]
 export type ErrorResponse = components['schemas']['ErrorResponse']
 export type OwnerLoginRequest = components['schemas']['OwnerLoginRequest']
 export type OwnerView = components['schemas']['OwnerView']
@@ -94,11 +96,26 @@ export type ManagementRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   query?: QueryParams
+  headers?: Record<string, string>
+  signal?: AbortSignal
+}
+
+/**
+ * Отмена fetch через AbortController пробрасывается наружу как есть, чтобы
+ * вызывающий код мог отличить её от реального сетевого сбоя.
+ */
+export function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  )
 }
 
 async function managementRequest<T>(path: string, options: ManagementRequestOptions = {}): Promise<T> {
   const url = managementUrl(path, options.query)
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }
@@ -109,8 +126,10 @@ async function managementRequest<T>(path: string, options: ManagementRequestOpti
       credentials: 'same-origin',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
     })
   } catch (cause) {
+    if (isAbortError(cause)) throw cause
     throw new ManagementNetworkError(`Сетевой сбой: не удалось обратиться к ${url}`, { cause })
   }
   if (response.status === 204) {
@@ -183,4 +202,18 @@ export const managementApi = {
 
   listAudit: (params: PageRequest & { action?: AuditAction } = {}) =>
     managementRequest<ExternalAuditPage>('/audit', { query: params }),
+
+  /**
+   * Ручная доставка выбранных результатов строго в заданном порядке.
+   * Каждая новая намеренная команда передаёт новый Idempotency-Key; повтор
+   * незавершённой команды — прежний ключ (контракт
+   * POST /management/api/results/release).
+   */
+  releaseResults: (resultIds: string[], idempotencyKey: string, options: { signal?: AbortSignal } = {}) =>
+    managementRequest<ReleaseResultsResponse>('/results/release', {
+      method: 'POST',
+      body: { resultIds },
+      headers: { 'Idempotency-Key': idempotencyKey },
+      signal: options.signal,
+    }),
 }

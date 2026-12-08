@@ -1,6 +1,7 @@
 package com.secreate.emulator.callback;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,14 +25,20 @@ public class ResultDeliveryDispatcher {
 
     private final JdbcTemplate jdbcTemplate;
     private final CallbackDeliveryExecutor executor;
+    private final boolean enabled;
 
-    public ResultDeliveryDispatcher(JdbcTemplate jdbcTemplate, CallbackDeliveryExecutor executor) {
+    public ResultDeliveryDispatcher(JdbcTemplate jdbcTemplate, CallbackDeliveryExecutor executor,
+                                    @Value("${CALLBACK_DISPATCH_ENABLED:true}") boolean enabled) {
         this.jdbcTemplate = jdbcTemplate;
         this.executor = executor;
+        this.enabled = enabled;
     }
 
     @Scheduled(fixedDelayString = "${CALLBACK_DISPATCH_INTERVAL_MS:1000}")
     public void dispatchDueResults() {
+        if (!enabled) {
+            return;
+        }
         String activePreset = currentPreset();
         List<PendingDeliveryResult> candidates = jdbcTemplate.query("""
                         SELECT r.seq, r.result_id, r.source, r.outcome, r.payload::text AS payload_json,
