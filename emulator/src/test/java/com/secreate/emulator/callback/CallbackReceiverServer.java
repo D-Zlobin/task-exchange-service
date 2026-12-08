@@ -30,7 +30,7 @@ public final class CallbackReceiverServer implements AutoCloseable {
         this.server = server;
     }
 
-    static CallbackReceiverServer start() throws IOException {
+    public static CallbackReceiverServer start() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         CallbackReceiverServer receiver = new CallbackReceiverServer(server);
         server.createContext("/api/integration/results", receiver::handle);
