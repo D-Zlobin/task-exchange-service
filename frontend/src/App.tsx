@@ -7,6 +7,13 @@ import { RequireRole } from './features/auth/RequireRole'
 import { navItemsForRole } from './features/auth/nav-items'
 import { ROLE_LABELS } from './features/auth/role-labels'
 import { ExecutionReportPage } from './pages/ExecutionReportPage'
+import { ExternalServiceAuditPage } from './pages/ExternalServiceAuditPage'
+import { ExternalServiceExecutionsPage } from './pages/ExternalServiceExecutionsPage'
+import { ExternalServiceOperationsPage } from './pages/ExternalServiceOperationsPage'
+import { ExternalServiceResultsPage } from './pages/ExternalServiceResultsPage'
+import { ExternalServiceStatePage } from './pages/ExternalServiceStatePage'
+import { ExternalServiceTaskDetailsPage } from './pages/ExternalServiceTaskDetailsPage'
+import { ExternalServiceTasksPage } from './pages/ExternalServiceTasksPage'
 import { InboundErrorDetailsPage } from './pages/InboundErrorDetailsPage'
 import { InboundErrorsPage } from './pages/InboundErrorsPage'
 import { InitiatorTaskDetailsPage } from './pages/InitiatorTaskDetailsPage'
@@ -27,14 +34,10 @@ const OPERATOR_ONLY = ['OPERATOR'] as const
 const INITIATOR_ONLY = ['INITIATOR'] as const
 const MANAGER_ONLY = ['MANAGER'] as const
 
-function ExternalServicePlaceholder({ title, description }: { title: string; description: string }) {
-  return <PlaceholderPage title={title} description={description} />
-}
-
 /**
  * Маршруты основного SPA. Страница входа открыта всем; остальные маршруты
  * требуют серверной сессии, а операторские разделы, входящие ошибки и внешний
-* сервис — ещё и соответствующей роли. Прямой переход по чужому адресу
+ * сервис — ещё и соответствующей роли. Прямой переход по чужому адресу
  * показывает экран запрета.
  */
 export function AppRoutes() {
@@ -112,10 +115,7 @@ export function AppRoutes() {
           path={EXTERNAL_SERVICE_ROOT}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешний сервис: состояние"
-                description="Активный пресет и независимые счётчики эмулятора появятся позже (GET /api/external-service/state)."
-              />
+              <ExternalServiceStatePage />
             </RequireRole>
           }
         />
@@ -123,10 +123,15 @@ export function AppRoutes() {
           path={`${EXTERNAL_SERVICE_ROOT}/tasks`}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешние задания"
-                description="Реестр внешних заданий эмулятора появится позже (GET /api/external-service/tasks)."
-              />
+              <ExternalServiceTasksPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path={`${EXTERNAL_SERVICE_ROOT}/tasks/:businessTaskId`}
+          element={
+            <RequireRole roles={OPERATOR_AND_MANAGER}>
+              <ExternalServiceTaskDetailsPage />
             </RequireRole>
           }
         />
@@ -134,10 +139,7 @@ export function AppRoutes() {
           path={`${EXTERNAL_SERVICE_ROOT}/operations`}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешние операции"
-                description="Журнал входящих операций с отдельной записью на каждую доставку появится позже (GET /api/external-service/operations)."
-              />
+              <ExternalServiceOperationsPage />
             </RequireRole>
           }
         />
@@ -145,10 +147,7 @@ export function AppRoutes() {
           path={`${EXTERNAL_SERVICE_ROOT}/executions`}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешние исполнения"
-                description="Независимый журнал бизнес-исполнений появится позже (GET /api/external-service/executions)."
-              />
+              <ExternalServiceExecutionsPage />
             </RequireRole>
           }
         />
@@ -156,10 +155,7 @@ export function AppRoutes() {
           path={`${EXTERNAL_SERVICE_ROOT}/results`}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешние результаты"
-                description="Журнал результатов и попыток их доставки появится позже (GET /api/external-service/results)."
-              />
+              <ExternalServiceResultsPage />
             </RequireRole>
           }
         />
@@ -167,10 +163,7 @@ export function AppRoutes() {
           path={`${EXTERNAL_SERVICE_ROOT}/audit`}
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <ExternalServicePlaceholder
-                title="Внешний аудит"
-                description="Аудит действий владельца внешнего сервиса появится позже (GET /api/external-service/audit)."
-              />
+              <ExternalServiceAuditPage />
             </RequireRole>
           }
         />

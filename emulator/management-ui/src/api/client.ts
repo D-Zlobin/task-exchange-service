@@ -24,6 +24,7 @@ export type ExternalResultsPage = components['schemas']['ExternalResultsPage']
 export type ExternalAuditPage = components['schemas']['ExternalAuditPage']
 export type ReleaseResultsResponse = components['schemas']['ReleaseResultsResponse']
 export type ReleaseDelivery = ReleaseResultsResponse['deliveries'][number]
+export type CreatedResultView = components['schemas']['CreatedResultView']
 export type ErrorResponse = components['schemas']['ErrorResponse']
 export type OwnerLoginRequest = components['schemas']['OwnerLoginRequest']
 export type OwnerView = components['schemas']['OwnerView']
@@ -156,6 +157,18 @@ export type PageRequest = {
   sort?: string
 }
 
+/**
+ * Тело создания исправленного результата (контракт CreateCorrectedResultRequest).
+ * payload — произвольный JSON-объект успешного результата (обязателен ровно для
+ * SUCCESS), errorMessage — понятное сообщение об ошибке (обязательно ровно для
+ * FAILURE), occurredAt — явный UTC date-time, который может быть раньше
+ * предыдущего сообщения. Сгенерированный тип схемы описывает payload как
+ * Record<string, never>, поэтому клиент принимает фактический JSON-объект.
+ */
+export type CreateCorrectedResultInput =
+  | { outcome: 'SUCCESS'; payload: Record<string, unknown>; occurredAt: string }
+  | { outcome: 'FAILURE'; errorMessage: string; occurredAt: string }
+
 export const DEFAULT_SORT = {
   tasks: 'createdAt,desc',
   operations: 'receivedAt,desc',
@@ -213,6 +226,28 @@ export const managementApi = {
     managementRequest<ReleaseResultsResponse>('/results/release', {
       method: 'POST',
       body: { resultIds },
+      headers: { 'Idempotency-Key': idempotencyKey },
+      signal: options.signal,
+    }),
+
+  /**
+   * Создание исправленного результата для задания с завершённым бизнес-
+   * исполнением (контракт POST /management/api/tasks/{businessTaskId}/results):
+   * новая запись с новым resultId без изменения прежних результатов, журнала
+   * исполнений и без увеличения счётчика бизнес-исполнений. Каждая новая
+   * намеренная команда передаёт новый Idempotency-Key; повтор той же
+   * незавершённой команды — прежний ключ, поэтому двойной клик не создаёт
+   * второй результат.
+   */
+  createCorrectedResult: (
+    businessTaskId: string,
+    body: CreateCorrectedResultInput,
+    idempotencyKey: string,
+    options: { signal?: AbortSignal } = {},
+  ) =>
+    managementRequest<CreatedResultView>(`/tasks/${encodeURIComponent(businessTaskId)}/results`, {
+      method: 'POST',
+      body,
       headers: { 'Idempotency-Key': idempotencyKey },
       signal: options.signal,
     }),

@@ -153,7 +153,9 @@ describe('manager-tasks: общая карточка задания руково
     renderAppAt(`/tasks/${TASK_ID_1}`)
 
     expect(await screen.findByRole('heading', { name: 'История задания' })).toBeInTheDocument()
-    expect(screen.getByText('Задание создано')).toBeInTheDocument()
+    // Заголовок истории статичен: записи ждут фактической загрузки, иначе под
+    // нагрузкой параллельного прогона возможна гонка с ответом сервера.
+    expect(await screen.findByText('Задание создано')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Вперёд' }))
 

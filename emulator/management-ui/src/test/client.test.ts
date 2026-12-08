@@ -95,6 +95,11 @@ describe('клиент управляющего API', () => {
       (api) => api.listAudit({ action: 'SCENARIO_CHANGED' }),
       '/management/api/audit?action=SCENARIO_CHANGED',
     ],
+    [
+      'listAudit с фильтром, сортировкой и пагинацией',
+      (api) => api.listAudit({ action: 'RESULT_DELIVERED', page: 2, size: 10, sort: 'auditId,asc' }),
+      '/management/api/audit?action=RESULT_DELIVERED&page=2&size=10&sort=auditId%2Casc',
+    ],
   ])('%s обращается к %s', async (_name, invoke, expectedUrl) => {
     const fetchMock = stubFetch(async () => jsonResponse(EMPTY_PAGE))
 

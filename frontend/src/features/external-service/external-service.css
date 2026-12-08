@@ -1,0 +1,189 @@
+/* Общие стили реестра и карточки (task-list__, task-card__, task-block__,
+   task-history__) переиспользованы без изменений; классы блоков внешнего
+   сервиса — ниже. */
+@import url('../initiator-tasks/initiator-tasks.css');
+
+.external-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid #b9c0cc;
+  background: #f4f4f5;
+  color: #3f3f46;
+}
+
+.external-badge--pending {
+  border-color: #3457d5;
+  background: #eef2ff;
+  color: #1d2f6f;
+}
+
+.external-badge--success {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.external-badge--action {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.external-badge--failure {
+  border-color: #b3261e;
+  background: #fef2f2;
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.external-badge--closed {
+  border-color: #71717a;
+  background: #e4e4e7;
+  color: #3f3f46;
+}
+
+.external-list__badges {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 22rem;
+}
+
+.external-card__facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(10rem, max-content) 1fr;
+  gap: 0.35rem 1rem;
+}
+
+.external-card__facts dt {
+  color: #52525b;
+}
+
+.external-card__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.external-card__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.external-card__readonly {
+  margin: 0;
+  color: #52525b;
+  font-size: 0.9rem;
+}
+
+.external-state__preset {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.external-state__preset-description {
+  margin: 0.4rem 0 0;
+  color: #3f3f46;
+  font-size: 0.9rem;
+}
+
+.external-state__counters {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+
+.external-state__counter {
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.external-state__counter-value {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.external-state__counter-label {
+  margin: 0;
+  color: #52525b;
+  font-size: 0.85rem;
+}
+
+.external-state__nav {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.external-journal__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.external-journal__item {
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.external-journal__item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.external-journal__line {
+  margin: 0;
+  color: #3f3f46;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.external-journal__id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.external-journal__error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.external-field-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+
+.external-read-error__note {
+  margin: 0;
+  color: #52525b;
+  font-size: 0.9rem;
+}

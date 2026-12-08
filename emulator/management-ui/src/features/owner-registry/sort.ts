@@ -8,6 +8,7 @@ export interface SortSpec {
 export const TASK_SORT_FIELDS = ['createdAt', 'businessTaskId', 'status'] as const
 export const OPERATION_SORT_FIELDS = ['receivedAt', 'operationId', 'businessTaskId'] as const
 export const EXECUTION_SORT_FIELDS = ['occurredAt', 'executionId', 'businessTaskId'] as const
+export const AUDIT_SORT_FIELDS = ['occurredAt', 'auditId', 'actor'] as const
 
 export function parseSort(raw: string | null | undefined, allowedFields: readonly string[]): SortSpec {
   const [field = '', direction = ''] = (raw ?? '').split(',')

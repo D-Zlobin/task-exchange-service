@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   managementApi,
@@ -9,6 +9,7 @@ import {
 import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/QueryStateView'
 import { Badge } from '../features/owner-registry/Badge'
 import { formatUtcDateTime } from '../features/owner-registry/format'
+import { CorrectedResultSection } from '../features/corrected-result/CorrectedResultSection'
 import {
   DELIVERY_STATUS_LABELS,
   DELIVERY_STATUS_TONES,
@@ -25,6 +26,10 @@ import {
   removeResultId,
   RESULT_SORT_FIELDS,
 } from '../features/result-release/release-order'
+import {
+  HIGHLIGHT_RESULT_ID_PARAM,
+  readHighlightResultId,
+} from '../features/result-release/highlight'
 import { SortableTh } from '../features/owner-registry/SortableTh'
 import { formatSort, parseSort } from '../features/owner-registry/sort'
 import { useManagementQuery } from '../hooks/useManagementQuery'
@@ -37,13 +42,17 @@ const DELIVERY_STATUSES = Object.keys(DELIVERY_STATUS_LABELS) as DeliveryStatus[
 
 /**
  * Журнал исходящих результатов и их доставки (WP-03-08). Записи доступны
- * только для чтения: содержимое уже записанных результатов не редактируется и
- * исправленные результаты здесь не создаются. Ожидающие (PENDING) результаты
- * можно отметить в явный упорядоченный список и доставить вручную; порядок,
- * повторы ID и ключи идемпотентности — в ResultReleaseSection.
+ * только для чтения: содержимое уже записанных результатов не редактируется.
+ * Новый исправленный результат создаётся отдельной командой в разделе
+ * «Создать исправленный результат» (WP-04-13) — это новая запись без изменения
+ * прежних записей и счётчика исполнений; после создания журнал перечитывается.
+ * Ожидающие (PENDING) результаты можно отметить в явный упорядоченный список и
+ * доставить вручную; порядок, повторы ID и ключи идемпотентности — в
+ * ResultReleaseSection.
  */
 export default function ResultsPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const highlightResultId = readHighlightResultId(searchParams)
   const [businessTaskIdDraft, setBusinessTaskIdDraft] = useState(
     () => searchParams.get('businessTaskId') ?? '',
   )
@@ -63,6 +72,9 @@ export default function ResultsPage() {
   const [sort, setSort] = useState(() => parseSort(searchParams.get('sort'), RESULT_SORT_FIELDS))
   const [page, setPage] = useState(0)
   const [order, setOrder] = useState<string[]>([])
+  const [highlightSearch, setHighlightSearch] = useState<'idle' | 'searching' | 'found' | 'missing'>(
+    'idle',
+  )
 
   const { state, reload } = useManagementQuery(
     () =>
@@ -77,6 +89,60 @@ export default function ResultsPage() {
       }),
     [businessTaskId, outcome, source, deliveryStatus, sort.field, sort.direction, page],
   )
+
+  /**
+   * Подсветка записи по ссылке из внешнего аудита (WP-04-14): фильтра по
+   * resultId в контракте нет, поэтому страница с искомой записью ищется
+   * последовательным чтением страниц журнала с действующими фильтрами и
+   * сортировкой. Поиск выполняется один раз на смену highlightResultId; сбой
+   * чтения не маскируется — его показывает основной запрос журнала.
+   */
+  useEffect(() => {
+    if (highlightResultId === '') {
+      setHighlightSearch('idle')
+      return
+    }
+    let cancelled = false
+    setHighlightSearch('searching')
+    const findHighlightPage = async () => {
+      let pageIndex = 0
+      for (;;) {
+        const data = await managementApi.listResults({
+          businessTaskId: businessTaskId || undefined,
+          outcome: outcome || undefined,
+          source: source || undefined,
+          deliveryStatus: deliveryStatus || undefined,
+          page: pageIndex,
+          size: RESULTS_PAGE_SIZE,
+          sort: formatSort(sort),
+        })
+        if (cancelled) return
+        if (data.content.some((entry) => entry.resultId === highlightResultId)) {
+          setPage(pageIndex)
+          setHighlightSearch('found')
+          return
+        }
+        if (pageIndex + 1 >= data.totalPages) {
+          setHighlightSearch('missing')
+          return
+        }
+        pageIndex += 1
+      }
+    }
+    findHighlightPage().catch(() => {
+      if (!cancelled) setHighlightSearch('idle')
+    })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightResultId])
+
+  function clearHighlight() {
+    const next = new URLSearchParams(searchParams)
+    next.delete(HIGHLIGHT_RESULT_ID_PARAM)
+    setSearchParams(next, { replace: true })
+  }
 
   function applyBusinessTaskId(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -103,8 +169,10 @@ export default function ResultsPage() {
       <p className="page-note">
         Первичные и исправленные результаты, дубли, задержки и попытки доставки с монотонным sequence
         (курсор сверки). Журнал доступен только для чтения: содержимое уже записанных результатов не
-        редактируется и исправленные результаты здесь не создаются. Ручная доставка выполняется командой
-        с выбранными ожидающими resultId в явном порядке (см. раздел ниже).
+        редактируется. Новый исправленный результат создаётся отдельной командой в разделе «Создать
+        исправленный результат» ниже — это новая запись без изменения прежних записей и счётчика
+        исполнений. Ручная доставка выполняется командой с выбранными ожидающими resultId в явном
+        порядке (см. разделы ниже).
       </p>
 
       <form className="filter-bar" onSubmit={applyBusinessTaskId}>
@@ -179,6 +247,32 @@ export default function ResultsPage() {
         </button>
       </form>
 
+      {highlightResultId !== '' && (
+        <div className="state-block state-block--highlight">
+          {highlightSearch === 'searching' && (
+            <p>
+              Ищем результат <code>{highlightResultId}</code> в журнале…
+            </p>
+          )}
+          {highlightSearch === 'found' && (
+            <p>
+              Записи результата <code>{highlightResultId}</code> подсвечены в журнале. Подсветка —
+              только отображение: содержимое журнала и попытки доставки не изменяются.
+            </p>
+          )}
+          {highlightSearch === 'missing' && (
+            <p>
+              Результат <code>{highlightResultId}</code> в журнале не найден
+              {filtersActive ? ' по текущим фильтрам' : ''}. Проверьте идентификатор
+              {filtersActive ? ' или сбросьте фильтры' : ''}.
+            </p>
+          )}
+          <button type="button" className="button" onClick={clearHighlight}>
+            Сбросить подсветку
+          </button>
+        </div>
+      )}
+
       {state.status === 'loading' && <LoadingBlock label="Загрузка журнала результатов…" />}
       {state.status === 'error' && <ErrorBlock error={state.error} onRetry={reload} />}
       {state.status === 'success' && state.data.content.length === 0 && (
@@ -213,8 +307,12 @@ export default function ResultsPage() {
                 {state.data.content.map((result, rowIndex) => {
                   const selectable = result.delivery.status === 'PENDING'
                   const occurrences = countOccurrences(order, result.resultId)
+                  const highlighted = highlightResultId !== '' && result.resultId === highlightResultId
                   return (
-                    <tr key={`${result.resultId}-${rowIndex}`}>
+                    <tr
+                      key={`${result.resultId}-${rowIndex}`}
+                      className={highlighted ? 'data-table__row--highlighted' : undefined}
+                    >
                       <td>
                         {selectable ? (
                           <>
@@ -289,10 +387,17 @@ export default function ResultsPage() {
         </>
       )}
 
+      <CorrectedResultSection
+        initialBusinessTaskId={businessTaskId}
+        onAddToReleaseQueue={(resultId) => setOrder((current) => appendResultId(current, resultId))}
+        onCreated={reload}
+      />
+
       <ResultReleaseSection order={order} onOrderChange={setOrder} onReleased={reload} />
 
       <p className="page-note page-note--technical">
-        Связанные endpoint'ы: <code>GET /management/api/results</code> и{' '}
+        Связанные endpoint'ы: <code>GET /management/api/results</code>,{' '}
+        <code>POST /management/api/tasks/{'{businessTaskId}'}/results</code> и{' '}
         <code>POST /management/api/results/release</code>
       </p>
     </section>

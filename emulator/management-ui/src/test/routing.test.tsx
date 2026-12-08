@@ -26,7 +26,7 @@ function renderAt(path: string, handler = consoleDataHandler()) {
   return calls
 }
 
-describe('маршруты консоли владельца после WP-02-11', () => {
+describe('маршруты консоли владельца', () => {
   it.each<[string, string, string]>([
     ['/', 'Сводная панель эмулятора', '/management/api/state'],
     ['/tasks', 'Внешние задания', '/management/api/tasks'],
@@ -34,6 +34,7 @@ describe('маршруты консоли владельца после WP-02-11
     ['/operations', 'Журнал входящих операций', '/management/api/operations'],
     ['/executions', 'Журнал бизнес-исполнений', '/management/api/executions'],
     ['/results', 'Журнал результатов и доставок', '/management/api/results'],
+    ['/audit', 'Внешний аудит действий', '/management/api/audit'],
   ])(
     'маршрут %s показывает экран «%s» и выполняет чтение данных %s после проверки сессии',
     async (path, heading, dataUrl) => {
@@ -43,20 +44,6 @@ describe('маршруты консоли владельца после WP-02-11
       expect(await screen.findByRole('button', { name: 'Выйти' })).toBeInTheDocument()
       expect(requestedUrls(calls)).toContain('/management/api/me')
       expect(requestedUrls(calls).some((url) => url.startsWith(dataUrl))).toBe(true)
-    },
-  )
-
-  it.each<[string, string]>([
-    ['/audit', 'Внешний аудит действий'],
-  ])(
-    'маршрут %s остаётся заглушкой шага 1 «%s» и данных не запрашивает',
-    async (path, heading) => {
-      const calls = renderAt(path)
-
-      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
-      expect(screen.getByText(/Маршрут-заглушка шага 1/)).toBeInTheDocument()
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
-      expect(requestedUrls(calls)).toEqual(['/management/api/me'])
     },
   )
 

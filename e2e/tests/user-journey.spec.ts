@@ -232,7 +232,7 @@ test('1. Внутренние роли: меню, прямые запрещён�
       user: INTERNAL_USERS.manager,
       visible: ['Реестр заданий', 'Входящие ошибки', 'Внешний сервис', 'Отчёты'],
       hidden: ['Создать задание'],
-      allowedRoutes: [{ route: '/external-service', heading: 'Внешний сервис: состояние' }],
+      allowedRoutes: [{ route: '/external-service', heading: 'Внешний сервис' }],
       deniedRoutes: ['/tasks/new'],
     },
   ]

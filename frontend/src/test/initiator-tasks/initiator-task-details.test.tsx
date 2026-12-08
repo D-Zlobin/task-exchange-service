@@ -182,7 +182,9 @@ describe('initiator-tasks: карточка собственного задан�
     renderAppAt(`/tasks/${TASK_ID_1}`)
 
     expect(await screen.findByRole('heading', { name: 'История задания' })).toBeInTheDocument()
-    expect(screen.getByText('Задание создано')).toBeInTheDocument()
+    // Заголовок истории статичен: записи ждут фактической загрузки, иначе под
+    // нагрузкой параллельного прогона возможна гонка с ответом сервера.
+    expect(await screen.findByText('Задание создано')).toBeInTheDocument()
     expect(screen.getByText('Приём подтверждён')).toBeInTheDocument()
     expect(screen.getByText('Постоянная ошибка содержимого')).toBeInTheDocument()
     expect(screen.getByText('Задание отклонено внешним сервисом')).toBeInTheDocument()

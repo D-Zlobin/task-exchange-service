@@ -95,7 +95,7 @@ describe('ручная доставка результатов в консоли
     vi.restoreAllMocks()
   })
 
-  it('показывает журнал результатов со статусами доставки и попытками; без средств редактирования и создания', async () => {
+  it('показывает журнал результатов со статусами доставки и попытками; записи журнала не редактируются, создание — отдельная команда WP-04-13', async () => {
     stubFetch(
       releaseHandler({
         results: pageOf([
@@ -122,13 +122,14 @@ describe('ручная доставка результатов в консоли
     // число попыток доставленного результата
     expect(within(rowOf(RESULT_B)).getByText('2')).toBeInTheDocument()
 
+    // журнал остаётся read-only: ни в таблице, ни в строках нет средств редактирования записей
+    expect(screen.getAllByText(/не редактируется/).length).toBeGreaterThanOrEqual(2)
+    expect(within(table).queryByRole('textbox')).not.toBeInTheDocument()
     expect(
-      screen.getAllByText(/не редактируется и исправленные результаты здесь не создаются/).length,
-    ).toBeGreaterThanOrEqual(2)
-    expect(
-      screen.queryByRole('button', { name: /создать|исправить|редактировать/i }),
+      within(table).queryByRole('button', { name: /редактировать|изменить/i }),
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    // создание исправленного результата существует только как отдельная явная команда (WP-04-13)
+    expect(screen.getByRole('heading', { name: 'Создать исправленный результат' })).toBeInTheDocument()
   })
 
   it('сбой чтения журнала показывает ошибку без подмены пустым журналом; повтор восстанавливает список', async () => {

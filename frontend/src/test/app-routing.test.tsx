@@ -4,6 +4,16 @@ import { meAnonymous, meAuthenticated, DEMO_USERS, stubFetchRoutes } from './aut
 import { jsonResponse } from './fetch-mock'
 import { renderAppAt } from './render-app'
 import { TASK_ID_1, taskDetails, taskDetailsRoute, taskHistoryRoute, taskListRoute } from './initiator-tasks/helpers'
+import {
+  externalAuditRoute,
+  externalExecutionsRoute,
+  externalOperationsRoute,
+  externalResultsRoute,
+  externalStateRoute,
+  externalTaskDetailsRoute,
+  externalTaskListRoute,
+  TASK_ID_1 as EXTERNAL_TASK_ID_1,
+} from './external-service/helpers'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -188,25 +198,47 @@ describe('AppRoutes: ролевая навигация и защита марш�
   })
 
   it.each([
-    ['/external-service', 'Внешний сервис: состояние'],
+    ['/external-service', 'Внешний сервис'],
     ['/external-service/tasks', 'Внешние задания'],
     ['/external-service/operations', 'Внешние операции'],
     ['/external-service/executions', 'Внешние исполнения'],
     ['/external-service/results', 'Внешние результаты'],
     ['/external-service/audit', 'Внешний аудит'],
-  ] as const)('оператору путь %s показывает заглушку «%s»', async (path, heading) => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
+  ] as const)('оператору путь %s показывает реальный раздел «%s» без заглушки', async (path, heading) => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.OPERATOR),
+      externalStateRoute(),
+      externalTaskListRoute(),
+      externalOperationsRoute(),
+      externalExecutionsRoute(),
+      externalResultsRoute(),
+      externalAuditRoute(),
+    )
     renderAppAt(path)
 
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
-    expect(screen.getByText(/появ[^ ]+ позже/i)).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+  })
+
+  it('оператору подключена внешняя карточка задания', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.OPERATOR),
+      externalTaskDetailsRoute(EXTERNAL_TASK_ID_1),
+    )
+    renderAppAt(`/external-service/tasks/${EXTERNAL_TASK_ID_1}`)
+
+    expect(await screen.findByRole('heading', { name: 'Выгрузка реестра контрагентов' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
   })
 
   it('руководителю доступен внешний сервис только для чтения', async () => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.MANAGER))
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.MANAGER), externalStateRoute())
     renderAppAt('/external-service')
 
-    expect(await screen.findByRole('heading', { name: 'Внешний сервис: состояние' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Внешний сервис' })).toBeInTheDocument()
+    // Заголовок страницы статичен; счётчики ждут фактического ответа прокси.
+    expect(await screen.findByLabelText('Независимые счётчики')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /сменить пресет|доставить|создать/i })).not.toBeInTheDocument()
   })
 
   it('неизвестный адрес показывает заглушку «Страница не найдена»', async () => {

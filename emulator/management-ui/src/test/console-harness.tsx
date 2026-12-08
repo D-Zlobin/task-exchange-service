@@ -149,6 +149,19 @@ export function resultEntry(sequence: number, resultId: string, overrides: Recor
   }
 }
 
+export function auditEntry(auditId: number, overrides: Record<string, unknown> = {}) {
+  return {
+    auditId,
+    occurredAt: '2026-12-08T10:16:00Z',
+    actor: 'owner',
+    actorKind: 'USER',
+    action: 'SCENARIO_CHANGED',
+    scenario: 'NORMAL',
+    resultIds: null,
+    ...overrides,
+  }
+}
+
 export interface PageMeta {
   page?: number
   size?: number
@@ -171,6 +184,7 @@ interface ConsoleData {
   operations?: unknown
   executions?: unknown
   results?: unknown
+  audit?: unknown
 }
 
 /**
@@ -216,6 +230,9 @@ export function consoleDataHandler(data: ConsoleData = {}) {
     }
     if (url.startsWith('/management/api/results')) {
       return jsonResponse(echoPageMeta(url, data.results ?? pageOf([], { size: 10 })))
+    }
+    if (url.startsWith('/management/api/audit')) {
+      return jsonResponse(echoPageMeta(url, data.audit ?? pageOf([], { size: 10 })))
     }
     return apiErrorResponse(404, 'NOT_FOUND', `Неизвестный путь консоли: ${url}`, url)
   }

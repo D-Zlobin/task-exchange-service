@@ -109,6 +109,10 @@ function TaskDetailView({ businessTaskId }: { businessTaskId: string }) {
         <Link to={`/executions?businessTaskId=${task.businessTaskId}`}>
           Исполнение по этому businessTaskId
         </Link>
+        {' · '}
+        <Link to={`/results?businessTaskId=${task.businessTaskId}`}>
+          Результаты этого businessTaskId и создание исправленного результата
+        </Link>
       </p>
       <p className="page-note page-note--technical">
         Связанный endpoint: <code>GET /management/api/tasks/{'{businessTaskId}'}</code>

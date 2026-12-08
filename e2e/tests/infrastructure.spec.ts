@@ -28,7 +28,7 @@ const MAIN_SPA_PLACEHOLDER_ROUTES: Array<{ route: string; heading: string }> = [
   { route: '/tasks', heading: 'Реестр заданий' },
   { route: '/tasks/BT-E2E-DEEP-1', heading: 'Карточка задания' },
   { route: '/inbound-errors', heading: 'Входящие ошибки' },
-  { route: '/external-service', heading: 'Внешний сервис: состояние' },
+  { route: '/external-service', heading: 'Внешний сервис' },
   { route: '/external-service/tasks', heading: 'Внешние задания' },
   { route: '/external-service/operations', heading: 'Внешние операции' },
   { route: '/external-service/executions', heading: 'Внешние исполнения' },

@@ -165,6 +165,34 @@ code {
   margin-top: 0.5rem;
 }
 
+.state-block--highlight {
+  border-color: #e0c58a;
+  background: #fdf6e5;
+  margin-bottom: 1rem;
+}
+
+.state-block--highlight p {
+  margin: 0 0 0.5rem;
+}
+
+.data-table tbody tr.data-table__row--highlighted td {
+  background: #fdf6e5;
+}
+
+.data-table tbody tr.data-table__row--highlighted td:first-child {
+  box-shadow: inset 3px 0 0 #e0c58a;
+}
+
+.audit-result-links {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.audit-result-links__dup {
+  color: #7a5a12;
+  font-size: 0.85rem;
+}
+
 .state-view {
   display: grid;
   grid-template-columns: max-content 1fr;
