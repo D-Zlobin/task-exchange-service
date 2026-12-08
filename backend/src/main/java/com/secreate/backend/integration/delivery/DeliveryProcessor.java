@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -58,10 +59,23 @@ public class DeliveryProcessor {
         return processed;
     }
 
+    /** Выполняет конкретный ручной retry в транзакции действия оператора. */
+    public void processManualRetry(UUID businessTaskId) {
+        OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        boolean claimed = transaction.execute(status -> processClaimed(
+                repository.claimManualRetry(businessTaskId, now), now));
+        if (!claimed) {
+            throw new IllegalStateException("Сохранённый ручной retry не найден: " + businessTaskId);
+        }
+    }
+
     /** Одна запись в одной транзакции; false — готовых записей не осталось. */
     private boolean processOne() {
         OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
-        var claimed = repository.claimNextDue(now);
+        return processClaimed(repository.claimNextDue(now), now);
+    }
+
+    private boolean processClaimed(Optional<DeliveryQueueRepository.ClaimedEntry> claimed, OffsetDateTime now) {
         if (claimed.isEmpty()) {
             return false;
         }
@@ -72,7 +86,10 @@ public class DeliveryProcessor {
         int attemptNo = entry.attemptCount() + 1;
         String requestPayload = buildRequestPayload(entry, operationId, correlationId);
         repository.insertOperation(operationId, entry.businessTaskId(), attemptNo, now,
-                requestPayload, correlationId);
+                requestPayload, correlationId, entry.operationTrigger(), entry.pendingOperatorId());
+        if (entry.pendingTrigger() != null) {
+            repository.consumePendingTrigger(entry.businessTaskId());
+        }
         repository.insertHistoryEvent(entry.businessTaskId(), "OPERATION_SENT", now, operationId, null);
 
         EmulatorDeliveryClient.DeliveryAttempt attempt = new EmulatorDeliveryClient.DeliveryAttempt(

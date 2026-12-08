@@ -1,6 +1,6 @@
 # Шаг 3. Доставка, повторы и результаты
 
-Статус: волны 3A (`0d6c961`) и 3B завершены; выполняется 3C (WP-03-09…11 и read-only endpoint сверки эмулятора). Этот документ уточняет [шаг 3 дорожной карты](../02-roadmap.md). Исполнение началось после зелёных gate шагов [0](00-integration-skeleton-and-contracts.md), [1](01-databases-and-independent-foundations.md) и [2](02-authentication-tasks-and-external-idempotency.md).
+Статус: волны 3A (`0d6c961`), 3B и 3C завершены; следующая — 3D (WP-03-12…14). Этот документ уточняет [шаг 3 дорожной карты](../02-roadmap.md). Исполнение началось после зелёных gate шагов [0](00-integration-skeleton-and-contracts.md), [1](01-databases-and-independent-foundations.md) и [2](02-authentication-tasks-and-external-idempotency.md).
 
 ## 1. Цель и границы
 

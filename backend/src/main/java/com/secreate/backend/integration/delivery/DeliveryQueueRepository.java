@@ -17,8 +17,18 @@ import java.util.UUID;
  */
 public class DeliveryQueueRepository {
 
-    /** Запись очереди, заблокированная для физической отправки. */
-    public record ClaimedEntry(UUID businessTaskId, String title, String description, int attemptCount) {
+    /**
+     * Запись очереди, заблокированная для физической отправки. pendingTrigger
+     * и pendingOperatorId — сохранённый ручной триггер WP-03-10: NOT NULL,
+     * когда отправку запросил оператор (MANUAL_RETRY), NULL для планировщика.
+     */
+    public record ClaimedEntry(UUID businessTaskId, String title, String description, int attemptCount,
+                               String pendingTrigger, UUID pendingOperatorId) {
+
+        /** Триггер журнальной записи операции: ручной повтор либо планировщик. */
+        public String operationTrigger() {
+            return pendingTrigger != null ? pendingTrigger : "SCHEDULER";
+        }
     }
 
     public record OperationIds(UUID operationId, UUID correlationId) {
@@ -40,7 +50,8 @@ public class DeliveryQueueRepository {
     public Optional<ClaimedEntry> claimNextDue(OffsetDateTime now) {
         return jdbc.query(con -> {
             var ps = con.prepareStatement(
-                    "SELECT q.business_task_id, q.attempt_count, t.title, t.description "
+                    "SELECT q.business_task_id, q.attempt_count, q.pending_trigger, q.pending_operator_id, "
+                            + "t.title, t.description "
                             + "FROM delivery_queue q JOIN tasks t ON t.business_task_id = q.business_task_id "
                             + "WHERE q.exchange_state IN ('PENDING_SEND', 'PENDING_RETRY') "
                             + "AND (q.next_attempt_at IS NULL OR q.next_attempt_at <= ?) "
@@ -55,21 +66,64 @@ public class DeliveryQueueRepository {
                 rs.getObject("business_task_id", UUID.class),
                 rs.getString("title"),
                 rs.getString("description"),
-                rs.getInt("attempt_count")))
+                rs.getInt("attempt_count"),
+                rs.getString("pending_trigger"),
+                rs.getObject("pending_operator_id", UUID.class)))
+                : Optional.<ClaimedEntry>empty());
+    }
+
+    /** Захват конкретной ручной отправки в уже сериализованной транзакции действия. */
+    public Optional<ClaimedEntry> claimManualRetry(UUID businessTaskId, OffsetDateTime now) {
+        return jdbc.query(con -> {
+            var ps = con.prepareStatement(
+                    "SELECT q.business_task_id, q.attempt_count, q.pending_trigger, q.pending_operator_id, "
+                            + "t.title, t.description "
+                            + "FROM delivery_queue q JOIN tasks t ON t.business_task_id = q.business_task_id "
+                            + "WHERE q.business_task_id = ? AND q.exchange_state = 'PENDING_SEND' "
+                            + "AND q.pending_trigger = 'MANUAL_RETRY' "
+                            + "AND (q.next_attempt_at IS NULL OR q.next_attempt_at <= ?) "
+                            + "AND NOT EXISTS (SELECT 1 FROM manual_closures mc "
+                            + "WHERE mc.business_task_id = q.business_task_id) "
+                            + "FOR UPDATE OF q, t");
+            ps.setObject(1, businessTaskId);
+            ps.setTimestamp(2, Timestamp.from(now.toInstant()));
+            return ps;
+        }, rs -> rs.next()
+                ? Optional.of(new ClaimedEntry(
+                rs.getObject("business_task_id", UUID.class),
+                rs.getString("title"),
+                rs.getString("description"),
+                rs.getInt("attempt_count"),
+                rs.getString("pending_trigger"),
+                rs.getObject("pending_operator_id", UUID.class)))
                 : Optional.<ClaimedEntry>empty());
     }
 
     /**
      * Запись журнала физической отправки создаётся до HTTP-вызова в той же
      * транзакции, что и захват записи; итог дополняется при завершении (main-db §3.8).
+     * trigger/operatorId берутся из сохранённого ручного триггера записи
+     * очереди: 'MANUAL_RETRY' с автором для отправки по команде оператора,
+     * 'SCHEDULER' без автора для автоматической (main-db §3.8, CHECK V2).
      */
     public void insertOperation(UUID operationId, UUID businessTaskId, int attemptNo,
-                                OffsetDateTime sentAt, String requestPayload, UUID correlationId) {
+                                OffsetDateTime sentAt, String requestPayload, UUID correlationId,
+                                String trigger, UUID operatorId) {
         jdbc.update("INSERT INTO delivery_operations (operation_id, business_task_id, attempt_no, trigger, "
                         + "operator_id, sent_at, request_payload, correlation_id) "
-                        + "VALUES (?, ?, ?, 'SCHEDULER', NULL, ?, CAST(? AS jsonb), ?)",
-                operationId, businessTaskId, attemptNo, Timestamp.from(sentAt.toInstant()),
-                requestPayload, correlationId);
+                        + "VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?)",
+                operationId, businessTaskId, attemptNo, trigger, operatorId,
+                Timestamp.from(sentAt.toInstant()), requestPayload, correlationId);
+    }
+
+    /**
+     * Ручной триггер потребляется ровно одной физической отправкой в той же
+     * транзакции: следующие автоматические повторы после временного сбоя снова
+     * журналируются как SCHEDULER. Строка очереди уже заблокирована захватом.
+     */
+    public void consumePendingTrigger(UUID businessTaskId) {
+        jdbc.update("UPDATE delivery_queue SET pending_trigger = NULL, pending_operator_id = NULL "
+                + "WHERE business_task_id = ?", businessTaskId);
     }
 
     public void insertHistoryEvent(UUID businessTaskId, String eventType, OffsetDateTime occurredAt,

@@ -10,17 +10,17 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Чистое применение полной цепочки V1–V4 к пустой PostgreSQL 16: версии
+ * Чистое применение полной цепочки V1–V5 к пустой PostgreSQL 16: версии
  * накатываются по порядку, успешно и только один раз.
  */
 class FullChainCleanApplyTest extends RegressionTestBase {
 
     @Test
-    void fullChainAppliesFourMigrationsInOrder() {
+    void fullChainAppliesFiveMigrationsInOrder() {
         MigrateResult result = migrateFullChain();
 
-        assertThat(result.migrationsExecuted).isEqualTo(4);
-        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3", "4");
+        assertThat(result.migrationsExecuted).isEqualTo(5);
+        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3", "4", "5");
     }
 
     @Test
@@ -28,8 +28,8 @@ class FullChainCleanApplyTest extends RegressionTestBase {
         migrateFullChain();
 
         MigrationInfo[] applied = flyway.info().applied();
-        assertThat(applied).hasSize(4);
-        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3", "4");
+        assertThat(applied).hasSize(5);
+        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3", "4", "5");
         assertThat(flyway.info().pending()).isEmpty();
     }
 
@@ -59,5 +59,14 @@ class FullChainCleanApplyTest extends RegressionTestBase {
         assertThat(columnExists(connection, "tasks", "latest_received_result_id")).isTrue();
         assertThat(columnExists(connection, "tasks", "business_task_id")).isTrue();
         assertThat(columnExists(connection, "tasks", "origin_business_task_id")).isTrue();
+    }
+
+    @Test
+    void v5AddsPendingManualRetryTriggerToDeliveryQueue() throws Exception {
+        migrateFullChain();
+
+        // V5 (WP-03-10): сохранённый ручной триггер следующей физической отправки.
+        assertThat(columnExists(connection, "delivery_queue", "pending_trigger")).isTrue();
+        assertThat(columnExists(connection, "delivery_queue", "pending_operator_id")).isTrue();
     }
 }
