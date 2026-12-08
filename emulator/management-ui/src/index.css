@@ -193,3 +193,139 @@ code {
   border: 1px solid #d5d9df;
   font-size: 0.8rem;
 }
+
+.badge--success {
+  background: #e7f6ec;
+  border-color: #93cfa7;
+  color: #1d6b35;
+}
+
+.badge--danger {
+  background: #fdf1f0;
+  border-color: #e5a29e;
+  color: #8a1f1a;
+}
+
+.badge--warning {
+  background: #fdf6e5;
+  border-color: #e0c58a;
+  color: #7a5a12;
+}
+
+.badge--info {
+  background: #e8f0fd;
+  border-color: #9cbdf0;
+  color: #1d4fa0;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+}
+
+.stat-card {
+  padding: 0.9rem 1rem;
+  background: #ffffff;
+  border: 1px solid #d5d9df;
+  border-radius: 8px;
+}
+
+.stat-card__label {
+  color: #5a6270;
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+
+.stat-card__value {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.stat-card__value--preset {
+  font-size: 1rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.filter-bar .field {
+  min-width: 13rem;
+}
+
+.filter-bar select,
+.field select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #c4c9d2;
+  border-radius: 6px;
+  font-size: 1rem;
+  background: #ffffff;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #d5d9df;
+  border-radius: 8px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.data-table th {
+  background: #fafbfc;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sort-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #3a404b;
+  cursor: pointer;
+}
+
+.sort-button:hover,
+.sort-button--active {
+  color: #1d4fa0;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.pagination__status {
+  color: #5a6270;
+  font-size: 0.9rem;
+}
+
+.page-note--technical {
+  margin-top: 1.25rem;
+  font-size: 0.82rem;
+}

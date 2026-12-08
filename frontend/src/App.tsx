@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { toApiError, type ApiError } from './api/client'
 import { AuthProvider, useAuth } from './features/auth/AuthProvider'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { RequireRole } from './features/auth/RequireRole'
 import { navItemsForRole } from './features/auth/nav-items'
 import { ROLE_LABELS } from './features/auth/role-labels'
+import { InitiatorTaskDetailsPage } from './pages/InitiatorTaskDetailsPage'
 import { InitiatorTaskNewPage } from './pages/InitiatorTaskNewPage'
+import { InitiatorTasksPage } from './pages/InitiatorTasksPage'
 import { LoginPage } from './pages/LoginPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import './app.css'
@@ -14,16 +16,6 @@ import './app.css'
 const EXTERNAL_SERVICE_ROOT = '/external-service'
 const OPERATOR_AND_MANAGER = ['OPERATOR', 'MANAGER'] as const
 const INITIATOR_ONLY = ['INITIATOR'] as const
-
-function TaskCardPlaceholder() {
-  const { businessTaskId } = useParams<{ businessTaskId: string }>()
-  return (
-    <PlaceholderPage
-      title="Карточка задания"
-      description={`Здесь откроется задание ${businessTaskId ?? ''} с независимыми блоками статуса приёма, требуемого действия и фактического результата (GET /api/tasks/{id}, GET /api/tasks/{id}/history).`}
-    />
-  )
-}
 
 function InboundErrorsPlaceholder() {
   return (
@@ -49,16 +41,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
-        <Route
-          path="/tasks"
-          element={
-            <PlaceholderPage
-              title="Реестр заданий"
-              description="Список заданий с поиском, фильтрами, сортировкой и пагинацией появится позже (GET /api/tasks; технический реестр оператора — GET /api/operator/tasks)."
-            />
-          }
-        />
-        <Route path="/tasks/:businessTaskId" element={<TaskCardPlaceholder />} />
+        <Route path="/tasks" element={<InitiatorTasksPage />} />
+        <Route path="/tasks/:businessTaskId" element={<InitiatorTaskDetailsPage />} />
         <Route
           path="/tasks/new"
           element={

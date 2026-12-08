@@ -1,0 +1,148 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { ErrorState } from '../../components/ErrorState'
+import { LoadingState } from '../../components/LoadingState'
+import { formatUtcAsLocal } from '../../api/datetime'
+import { DEFAULT_POLLING_INTERVAL_MS, useApiQuery } from '../../api/use-api-query'
+import { buildCorrectedCopyState } from '../initiator-draft/corrected-copy'
+import { newDraftId } from '../initiator-draft/use-initiator-draft'
+import { fetchTaskDetails, type TaskDetails } from './api'
+import { TaskStatusBadge } from './TaskStatusBadge'
+import { TaskHistorySection } from './TaskHistorySection'
+import './initiator-tasks.css'
+
+function AcceptanceBlock({ task }: { task: TaskDetails }) {
+  return (
+    <section className="task-block" aria-label="Приём задания">
+      <h2>Приём задания</h2>
+      {task.acceptance.confirmed ? (
+        <p className="task-block__value task-block__value--success" role="status">
+          Приём подтверждён
+          {task.acceptance.confirmedAt ? ` ${formatUtcAsLocal(task.acceptance.confirmedAt)}` : ''}
+        </p>
+      ) : (
+        <p className="task-block__value" role="status">
+          Приём ещё не подтверждён
+        </p>
+      )}
+    </section>
+  )
+}
+
+function RequiredActionBlock({ task }: { task: TaskDetails }) {
+  const navigate = useNavigate()
+  const correctionRequired = task.requiredAction.type === 'CORRECTED_COPY_REQUIRED'
+
+  const openCorrectedCopy = () => {
+    // Новый черновик получает новый draftId и новый ключ идемпотентности;
+    // исходные поля передаются только навигационным state.
+    navigate(`/tasks/new?draftId=${newDraftId()}`, {
+      state: buildCorrectedCopyState(task.businessTaskId, task.title, task.description),
+    })
+  }
+
+  return (
+    <section className="task-block" aria-label="Требуемое действие">
+      <h2>Требуемое действие</h2>
+      {correctionRequired ? (
+        <div className="task-block__alert" role="alert">
+          <p className="task-block__value">Требуется исправленная копия</p>
+          {task.requiredAction.message ? (
+            <p className="task-block__detail">{task.requiredAction.message}</p>
+          ) : null}
+          <button type="button" className="task-list__button" onClick={openCorrectedCopy}>
+            Создать исправленную копию
+          </button>
+        </div>
+      ) : (
+        <p className="task-block__value" role="status">
+          Действий не требуется
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** Безопасный показ payload: JSON отображается как текст без HTML-интерпретации. */
+function formatPayload(payload: Record<string, unknown>): string {
+  try {
+    return JSON.stringify(payload, null, 2)
+  } catch {
+    return String(payload)
+  }
+}
+
+function ActualResultBlock({ task }: { task: TaskDetails }) {
+  const { outcome, payload, userMessage } = task.actualResult
+  return (
+    <section className="task-block" aria-label="Фактический результат">
+      <h2>Фактический результат</h2>
+      {outcome === 'SUCCESS' ? (
+        <div role="status">
+          <p className="task-block__value task-block__value--success">Исполнение завершилось успешно</p>
+          {payload ? (
+            <pre className="task-block__payload">{formatPayload(payload)}</pre>
+          ) : (
+            <p className="task-block__detail">Содержимое результата отсутствует</p>
+          )}
+        </div>
+      ) : outcome === 'FAILURE' ? (
+        <div className="task-block__error" role="alert">
+          <p className="task-block__value">Исполнение завершилось ошибкой</p>
+          <p className="task-block__detail">{userMessage ?? 'Получен результат об ошибке исполнения.'}</p>
+        </div>
+      ) : (
+        <p className="task-block__value" role="status">
+          Фактический результат ещё не получен
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Карточка собственного задания инициатора. Блоки приёма, требуемого действия
+ * и фактического результата независимы: зелёная отметка подтверждённого приёма
+ * не скрывает постоянную ошибку содержимого, а отсутствие результата не
+ * выглядит как успех.
+ */
+export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: string }) {
+  const details = useApiQuery({
+    queryFn: () => fetchTaskDetails(businessTaskId),
+    pollingIntervalMs: DEFAULT_POLLING_INTERVAL_MS,
+  })
+
+  if (details.status === 'loading') {
+    return <LoadingState label="Загрузка задания…" />
+  }
+  if (details.status === 'error') {
+    return (
+      <ErrorState error={details.error!} onRetry={details.refetch} retryLabel="Повторить загрузку" />
+    )
+  }
+
+  const task = details.data!
+  return (
+    <article className="task-card">
+      <header className="task-card__header">
+        <h1>{task.title}</h1>
+        <p className="task-card__meta">
+          Создано {formatUtcAsLocal(task.createdAt)} ·{' '}
+          <TaskStatusBadge status={task.userStatus} />
+        </p>
+        {task.correctedFromTaskId ? (
+          <p className="task-card__meta">
+            Исправленная копия задания{' '}
+            <Link to={`/tasks/${task.correctedFromTaskId}`}>{task.correctedFromTaskId}</Link>
+          </p>
+        ) : null}
+      </header>
+      <p className="task-card__description">{task.description}</p>
+      <div className="task-card__blocks">
+        <AcceptanceBlock task={task} />
+        <RequiredActionBlock task={task} />
+        <ActualResultBlock task={task} />
+      </div>
+      <TaskHistorySection businessTaskId={businessTaskId} />
+    </article>
+  )
+}

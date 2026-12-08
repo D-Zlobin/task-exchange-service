@@ -1,39 +1,21 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App'
 import { AuthProvider } from '../features/auth/OwnerAuthContext'
+import {
+  apiErrorResponse,
+  consoleDataHandler,
+  jsonResponse,
+  pageOf,
+  requestedUrls,
+  stubFetch,
+  TASK_ID_A,
+  taskDetail,
+} from './console-harness'
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
-
-function meErrorResponse(): Response {
-  return jsonResponse(
-    {
-      timestamp: '2026-12-08T00:00:00Z',
-      status: 401,
-      code: 'UNAUTHENTICATED',
-      message: 'Сессия владельца отсутствует',
-      path: '/management/api/me',
-    },
-    401,
-  )
-}
-
-type MeStub = { kind: 'owner'; login?: string } | { kind: 'anonymous' } | { kind: 'pending' }
-
-function renderAt(path: string, me: MeStub = { kind: 'owner', login: 'owner' }) {
-  const fetchMock = vi.fn((_input: RequestInfo | URL): Promise<Response> => {
-    if (me.kind === 'pending') {
-      return new Promise<Response>(() => {})
-    }
-    return Promise.resolve(me.kind === 'owner' ? jsonResponse({ login: me.login }) : meErrorResponse())
-  })
-  vi.stubGlobal('fetch', fetchMock)
+function renderAt(path: string, handler = consoleDataHandler()) {
+  const calls = stubFetch(handler)
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
@@ -41,80 +23,136 @@ function renderAt(path: string, me: MeStub = { kind: 'owner', login: 'owner' }) 
       </AuthProvider>
     </MemoryRouter>,
   )
-  return fetchMock
+  return calls
 }
 
-function requestedUrls(fetchMock: ReturnType<typeof vi.fn>): string[] {
-  return fetchMock.mock.calls.map((call) => String(call[0]))
-}
-
-const TASK_ID = '11111111-2222-3333-4444-555555555555'
-
-describe('маршруты-заглушки консоли владельца', () => {
+describe('маршруты консоли владельца после WP-02-11', () => {
   it.each<[string, string, string]>([
-    ['/', 'Сводная панель эмулятора', 'GET /management/api/state'],
-    ['/tasks', 'Внешние задания', 'GET /management/api/tasks'],
-    ['/tasks/' + TASK_ID, 'Карточка внешнего задания', 'GET /management/api/tasks/{businessTaskId}'],
-    ['/operations', 'Журнал входящих операций', 'GET /management/api/operations'],
-    ['/executions', 'Журнал бизнес-исполнений', 'GET /management/api/executions'],
-    ['/results', 'Журнал результатов и доставок', 'GET /management/api/results'],
-    ['/audit', 'Внешний аудит действий', 'GET /management/api/audit'],
-  ])('маршрут %s показывает заглушку «%s» со связанным endpoint', async (path, heading, endpoint) => {
-    renderAt(path)
-
-    await screen.findByRole('button', { name: 'Выйти' })
-    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
-    expect(screen.getByText(endpoint, { selector: 'code' })).toBeInTheDocument()
-    expect(screen.getByText(/Маршрут-заглушка шага 1/)).toBeInTheDocument()
-  })
-
-  it.each<[string]>([
-    ['/'],
-    ['/tasks'],
-    ['/tasks/' + TASK_ID],
-    ['/operations'],
-    ['/executions'],
-    ['/results'],
-    ['/audit'],
+    ['/', 'Сводная панель эмулятора', '/management/api/state'],
+    ['/tasks', 'Внешние задания', '/management/api/tasks'],
+    [`/tasks/${TASK_ID_A}`, 'Карточка внешнего задания', `/management/api/tasks/${TASK_ID_A}`],
+    ['/operations', 'Журнал входящих операций', '/management/api/operations'],
+    ['/executions', 'Журнал бизнес-исполнений', '/management/api/executions'],
   ])(
-    'открытие маршрута %s выполняет только начальное чтение сессии и запросов данных не отправляет',
-    (path) => {
-      const fetchMock = renderAt(path)
+    'маршрут %s показывает экран «%s» и выполняет чтение данных %s после проверки сессии',
+    async (path, heading, dataUrl) => {
+      const calls = renderAt(path)
 
-      expect(requestedUrls(fetchMock)).toEqual(['/management/api/me'])
-      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Выйти' })).toBeInTheDocument()
+      expect(requestedUrls(calls)).toContain('/management/api/me')
+      expect(requestedUrls(calls).some((url) => url.startsWith(dataUrl))).toBe(true)
     },
   )
 
-  it('карточка задания показывает UUID из адреса и ничего не запрашивает кроме сессии', async () => {
-    const fetchMock = renderAt(`/tasks/${TASK_ID}`)
+  it.each<[string, string]>([
+    ['/results', 'Журнал результатов и доставок'],
+    ['/audit', 'Внешний аудит действий'],
+  ])(
+    'маршрут %s остаётся заглушкой шага 1 «%s» и данных не запрашивает',
+    async (path, heading) => {
+      const calls = renderAt(path)
+
+      expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+      expect(screen.getByText(/Маршрут-заглушка шага 1/)).toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(requestedUrls(calls)).toEqual(['/management/api/me'])
+    },
+  )
+
+  it('все запросы консоли идут только под /management/api/, обращений к /api/ основного приложения нет', async () => {
+    const calls = renderAt('/')
 
     await screen.findByRole('button', { name: 'Выйти' })
-    expect(screen.getByText(TASK_ID, { selector: 'code' })).toBeInTheDocument()
-    expect(requestedUrls(fetchMock)).toEqual(['/management/api/me'])
+    expect(requestedUrls(calls).length).toBeGreaterThan(0)
+    for (const url of requestedUrls(calls)) {
+      expect(url.startsWith('/management/api/')).toBe(true)
+    }
+    expect(requestedUrls(calls).some((url) => url.startsWith('/api/'))).toBe(false)
+  })
+
+  it('сводка показывает счётчики из GET /management/api/state без заранее заданных значений', async () => {
+    const calls = renderAt(
+      '/',
+      consoleDataHandler({
+        state: {
+          activeScenario: 'NORMAL',
+          tasksReceived: 0,
+          operationsReceived: 0,
+          executionsCompleted: 0,
+          resultsPendingDelivery: 0,
+        },
+      }),
+    )
+
+    expect(await screen.findByText('Принято заданий (уникальных businessTaskId)')).toBeInTheDocument()
+    const grid = document.querySelector('.stat-grid')
+    expect(grid).not.toBeNull()
+    expect(grid).toHaveTextContent('0')
+    expect(grid).toHaveTextContent('NORMAL')
+    expect(requestedUrls(calls).filter((url) => url.startsWith('/management/api/state'))).toHaveLength(1)
+  })
+
+  it('реестр заданий показывает таблицу со ссылками на карточки', async () => {
+    renderAt(
+      '/tasks',
+      consoleDataHandler({
+        tasks: pageOf([taskDetail(TASK_ID_A)]),
+      }),
+    )
+
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: TASK_ID_A })
+    expect(link).toHaveAttribute('href', `/tasks/${TASK_ID_A}`)
   })
 
   it('пока сессия проверяется, защищённые маршруты показывают загрузку', () => {
-    renderAt('/tasks', { kind: 'pending' })
+    renderAt('/tasks', () => new Promise<Response>(() => {}))
 
     expect(screen.getByRole('status')).toHaveTextContent('Проверка сессии владельца')
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 
   it('анонимный посетитель защищённого маршрута перенаправляется на страницу входа', async () => {
-    const fetchMock = renderAt('/tasks', { kind: 'anonymous' })
+    const calls = renderAt('/tasks', async (url) =>
+      url === '/management/api/me'
+        ? apiErrorResponse(401, 'UNAUTHENTICATED', 'Сессия владельца отсутствует', url)
+        : apiErrorResponse(404, 'NOT_FOUND', 'Неизвестный путь', url),
+    )
 
     expect(await screen.findByRole('heading', { name: 'Вход владельца' })).toBeInTheDocument()
     expect(screen.getByLabelText(/логин владельца/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/^пароль$/i)).toBeInTheDocument()
-    expect(requestedUrls(fetchMock)).toEqual(['/management/api/me'])
+    expect(requestedUrls(calls)).toEqual(['/management/api/me'])
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 
-  it('вошедший владелец видит логин в шапке и кнопку выхода', async () => {
-    renderAt('/')
+  it('сбой начального чтения сессии показывается ошибкой; повтор восстанавливает консоль', async () => {
+    let meAttempts = 0
+    renderAt('/tasks', async (url) => {
+      if (url === '/management/api/me') {
+        meAttempts += 1
+        if (meAttempts === 1) {
+          return Promise.reject(new TypeError('fetch failed'))
+        }
+        return jsonResponse({ login: 'owner' })
+      }
+      return consoleDataHandler({ tasks: pageOf([taskDetail(TASK_ID_A)]) })(url)
+    })
 
-    expect(await screen.findByText('owner')).toBeInTheDocument()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Сетевой сбой')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }))
+
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(meAttempts).toBe(2)
+  })
+
+  it('вошедший владелец видит логин в шапке и кнопку выхода', async () => {
+    renderAt('/', consoleDataHandler({ me: { login: 'owner-demo' } }))
+
+    expect(await screen.findByText('owner-demo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
     expect(screen.getByRole('navigation')).toBeInTheDocument()
   })

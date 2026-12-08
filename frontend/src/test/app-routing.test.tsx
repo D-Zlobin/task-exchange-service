@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { meAnonymous, meAuthenticated, DEMO_USERS, stubFetchRoutes } from './auth-helpers'
+import { jsonResponse } from './fetch-mock'
 import { renderAppAt } from './render-app'
+import { TASK_ID_1, taskDetails, taskDetailsRoute, taskHistoryRoute, taskListRoute } from './initiator-tasks/helpers'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -16,22 +18,38 @@ describe('AppRoutes: ролевая навигация и защита марш�
   })
 
   it('корень перенаправляет вошедшего в реестр заданий', async () => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR), taskListRoute())
     renderAppAt('/')
 
     expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
   })
 
-  it.each([
-    ['/tasks', 'Реестр заданий'],
-    ['/tasks/11111111-2222-3333-4444-555555555555', 'Карточка задания'],
-    ['/reports/executions', 'Отчёт фактического успеха'],
-  ] as const)('вошедшему инициатору путь %s показывает заглушку «%s»', async (path, heading) => {
+  it('вошедшему инициатору путь /reports/executions показывает заглушку', async () => {
     stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
-    renderAppAt(path)
+    renderAppAt('/reports/executions')
 
-    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Отчёт фактического успеха' })).toBeInTheDocument()
     expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+  })
+
+  it('инициатору /tasks показывает реальный реестр без заглушки', async () => {
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR), taskListRoute())
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+  })
+
+  it('инициатору /tasks/:businessTaskId показывает реальную карточку', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.INITIATOR),
+      taskDetailsRoute(TASK_ID_1, () => jsonResponse(taskDetails({ title: 'Задание из маршрута' }))),
+      taskHistoryRoute(TASK_ID_1),
+    )
+    renderAppAt(`/tasks/${TASK_ID_1}`)
+
+    expect(await screen.findByRole('heading', { name: 'Задание из маршрута' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
   })
 
   it('инициатору /tasks/new открывает восстанавливаемый черновик', async () => {
@@ -44,18 +62,42 @@ describe('AppRoutes: ролевая навигация и защита марш�
   })
 
   it('карточка задания читает businessTaskId из адреса', async () => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
-    renderAppAt('/tasks/11111111-2222-3333-4444-555555555555')
+    const fetchMock = stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.INITIATOR),
+      taskDetailsRoute(TASK_ID_1),
+      taskHistoryRoute(TASK_ID_1),
+    )
+    renderAppAt(`/tasks/${TASK_ID_1}`)
 
-    expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
-    expect(screen.getByText(/11111111-2222-3333-4444-555555555555/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Выгрузка реестра' })).toBeInTheDocument()
+    const requested = fetchMock.mock.calls.map((call) => String(call[0]))
+    expect(requested).toContain(`/api/tasks/${TASK_ID_1}`)
+    expect(requested.some((url) => url.startsWith(`/api/tasks/${TASK_ID_1}/history?`))).toBe(true)
   })
 
+  it.each(['OPERATOR', 'MANAGER'] as const)(
+    '%s на /tasks и /tasks/:id видит честную заглушку, а не данные инициатора',
+    async (role) => {
+      const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS[role]))
+      renderAppAt('/tasks')
+
+      expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+      expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+      expect(
+        fetchMock.mock.calls.some((call) => String(call[0]).startsWith('/api/tasks?')),
+      ).toBe(false)
+
+      renderAppAt(`/tasks/${TASK_ID_1}`)
+      expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
+    },
+  )
+
   it('меню инициатора не содержит операторских разделов и входящих ошибок', async () => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR), taskListRoute())
     renderAppAt('/tasks')
 
-    expect(await screen.findByRole('link', { name: 'Создать задание' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Создать задание' })).toHaveAttribute('href', '/tasks/new')
+    expect(screen.getByRole('link', { name: 'Новое задание' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Отчёты' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Входящие ошибки' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Внешний сервис' })).not.toBeInTheDocument()

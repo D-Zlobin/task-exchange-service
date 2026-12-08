@@ -39,13 +39,19 @@ public class TaskDetailsAssembler {
         boolean permanentlyRejected = ACTION_REQUIRED.equals(queue.exchangeState())
                 && PERMANENT_CONTENT.equals(queue.lastErrorClass());
 
+        boolean actuallySucceeded = actualResult
+                .map(row -> "SUCCESS".equals(row.outcome()))
+                .orElse(false);
+
         TaskDetails.UserStatus userStatus;
-        if (manualClose.isPresent() && task.acceptedAt() == null) {
-            userStatus = TaskDetails.UserStatus.CLOSED_BY_OPERATOR;
-        } else if (task.acceptedAt() != null) {
+        if (task.acceptedAt() != null) {
             userStatus = TaskDetails.UserStatus.DONE;
         } else if (permanentlyRejected) {
             userStatus = TaskDetails.UserStatus.ACTION_REQUIRED;
+        } else if (actuallySucceeded) {
+            userStatus = TaskDetails.UserStatus.DONE;
+        } else if (manualClose.isPresent()) {
+            userStatus = TaskDetails.UserStatus.CLOSED_BY_OPERATOR;
         } else {
             userStatus = TaskDetails.UserStatus.SENDING;
         }

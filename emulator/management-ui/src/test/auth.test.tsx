@@ -75,7 +75,10 @@ describe('аутентификация владельца консоли', () =>
 
     expect(await screen.findByText('owner-demo')).toBeInTheDocument()
     expect(locationPath()).toBe('/')
-    expect(calls.map((call) => call.url)).toEqual(['/management/api/me'])
+    expect(calls.map((call) => call.url)).toEqual([
+      '/management/api/me',
+      '/management/api/state',
+    ])
   })
 
   it('сессия 401 переводит на публичный /login с формой входа', async () => {
