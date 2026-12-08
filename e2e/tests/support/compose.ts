@@ -7,6 +7,22 @@ const execFileAsync = promisify(execFile)
 export const COMPOSE_PROJECT = process.env.COMPOSE_PROJECT ?? 'secreate'
 export const REPO_ROOT = path.resolve(__dirname, '..', '..', '..')
 
+/** Все сервисы проектного Compose в порядке восстановления: сначала БД, затем приложения. */
+export const ALL_SERVICES = ['main-db', 'emulator-db', 'backend', 'emulator', 'frontend'] as const
+
+/**
+ * Гарантированно поднимает перечисленные сервисы (`up -d` не пересоздаёт
+ * работающие контейнеры и дожидается зависимостей) и дожидается их health.
+ * Используется в beforeAll/finally, чтобы сценарий не зависел от того, какое
+ * состояние оставил предыдущий спек или упавший тест.
+ */
+export async function ensureServicesUp(
+  services: readonly string[] = ALL_SERVICES,
+): Promise<void> {
+  await compose(['up', '-d', ...services])
+  await waitHealthy([...services])
+}
+
 export class ComposeError extends Error {}
 
 /** Выполняет `docker compose -p <project> ...` от корня репозитория. */
