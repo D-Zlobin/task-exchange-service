@@ -245,6 +245,11 @@
   font-weight: 600;
 }
 
+.task-block--closed {
+  border-color: #71717a;
+  background: #f4f4f5;
+}
+
 .task-block__payload {
   margin: 0.5rem 0 0;
   padding: 0.6rem 0.75rem;

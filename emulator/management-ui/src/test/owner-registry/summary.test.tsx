@@ -130,15 +130,27 @@ describe('сводная панель владельца (WP-02-11)', () => {
     }
   })
 
-  it('на сводке нет элементов изменения пресета или других редактирующих действий', async () => {
-    stubFetch(consoleDataHandler())
+  it('на сводке доступен выбор глобального пресета из восьми фиксированных значений; других редактирующих действий нет', async () => {
+    stubFetch(consoleDataHandler({ state: stateBody({ activeScenario: 'NORMAL' }) }))
     renderConsole('/')
 
     await screen.findByText('Принято заданий (уникальных businessTaskId)')
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    const radios = screen.getAllByRole('radio')
+    expect(radios).toHaveLength(8)
+    expect(radios.map((item) => (item as HTMLInputElement).value)).toEqual([
+      'NORMAL',
+      'UNAVAILABLE',
+      'THREE_TEMPORARY_FAILURES',
+      'LOST_RESPONSE_AFTER_EXECUTION',
+      'PERMANENT_CONTENT_REJECTION',
+      'EXECUTION_FAILURE',
+      'DELAYED_RESULT_10S',
+      'MANUAL_RESULT_DELIVERY',
+    ])
+    expect(screen.getByRole('button', { name: 'Изменить пресет' })).toBeDisabled()
     expect(screen.queryByRole('form')).not.toBeInTheDocument()
     for (const button of screen.getAllByRole('button')) {
-      expect(button.textContent).not.toMatch(/пресет|изменить|создать|достав/i)
+      expect(button.textContent).not.toMatch(/создать|достав/i)
     }
   })
 

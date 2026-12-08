@@ -63,6 +63,7 @@ services:
       # Сервисный токен вызовов эмулятора (/external-api/); основной backend
       # использует то же значение для X-Service-Token.
       EMULATOR_SERVICE_TOKEN: ${EMULATOR_SERVICE_TOKEN:-secreate-local-service-token}
+      EMULATOR_BASE_URL: ${EMULATOR_BASE_URL:-http://emulator:8080}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -89,6 +90,8 @@ services:
       EMULATOR_DB_PASSWORD: ${EMULATOR_DB_PASSWORD:-secreate}
       # Ожидаемый X-Service-Token внешнего контура; переопределяется в среде.
       EMULATOR_SERVICE_TOKEN: ${EMULATOR_SERVICE_TOKEN:-secreate-local-service-token}
+      MAIN_BACKEND_BASE_URL: ${MAIN_BACKEND_BASE_URL:-http://backend:8080}
+      MAIN_BACKEND_SERVICE_TOKEN: ${EMULATOR_SERVICE_TOKEN:-secreate-local-service-token}
     ports:
       - "${EMULATOR_PORT:-8081}:8080"
     depends_on:

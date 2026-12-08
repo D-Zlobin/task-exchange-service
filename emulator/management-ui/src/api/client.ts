@@ -91,7 +91,7 @@ function toManagementApiError(status: number, url: string, body: unknown): Manag
 }
 
 export type ManagementRequestOptions = {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   query?: QueryParams
 }
@@ -154,6 +154,9 @@ export const managementApi = {
   logout: () => managementRequest<void>('/auth/logout', { method: 'POST' }),
 
   getState: () => managementRequest<EmulatorStateView>('/state'),
+
+  setScenario: (scenario: ScenarioPreset) =>
+    managementRequest<EmulatorStateView>('/scenario', { method: 'PUT', body: { scenario } }),
 
   listTasks: (params: PageRequest & { query?: string; status?: ExternalTaskStatus } = {}) =>
     managementRequest<ExternalTasksPage>('/tasks', { query: params }),

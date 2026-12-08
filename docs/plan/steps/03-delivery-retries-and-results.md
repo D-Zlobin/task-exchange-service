@@ -1,6 +1,6 @@
 # Шаг 3. Доставка, повторы и результаты
 
-Статус: детальный план подготовлен; пакеты не запущены. Этот документ уточняет [шаг 3 дорожной карты](../02-roadmap.md). Исполнение начинается только после зелёных gate шагов [0](00-integration-skeleton-and-contracts.md), [1](01-databases-and-independent-foundations.md) и [2](02-authentication-tasks-and-external-idempotency.md).
+Статус: волна 3A завершена и проверена; следующая 3B подготовлена. Этот документ уточняет [шаг 3 дорожной карты](../02-roadmap.md). Исполнение началось после зелёных gate шагов [0](00-integration-skeleton-and-contracts.md), [1](01-databases-and-independent-foundations.md) и [2](02-authentication-tasks-and-external-idempotency.md).
 
 ## 1. Цель и границы
 

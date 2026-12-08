@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { managementApi, type EmulatorStateView } from '../api/client'
 import { ErrorBlock, LoadingBlock } from '../components/QueryStateView'
 import { Badge } from '../features/owner-registry/Badge'
+import { ScenarioSection } from '../features/scenario/ScenarioSection'
 import { useManagementQuery } from '../hooks/useManagementQuery'
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
@@ -30,12 +32,14 @@ export function SummaryCards({ state }: { state: EmulatorStateView }) {
 }
 
 /**
- * Сводная панель: только чтение GET /management/api/state. Счётчики —
- * независимые факты эмулятора; управление пресетом на этом экране
- * отсутствует, значение показано как есть.
+ * Сводная панель: чтение GET /management/api/state и выбор глобального пресета
+ * на той же странице (WP-03-06). Счётчики — независимые факты эмулятора;
+ * после подтверждённой смены пресета отображаемое состояние обновляется из
+ * ответа PUT /management/api/scenario.
  */
 export default function SummaryPage() {
   const { state, reload } = useManagementQuery(() => managementApi.getState(), [])
+  const [appliedState, setAppliedState] = useState<EmulatorStateView | null>(null)
 
   if (state.status === 'loading') {
     return (
@@ -54,6 +58,8 @@ export default function SummaryPage() {
     )
   }
 
+  const displayState = appliedState ?? state.data
+
   return (
     <section>
       <h1>Сводная панель эмулятора</h1>
@@ -62,7 +68,8 @@ export default function SummaryPage() {
         businessTaskId, операции — по каждой доставке с новым operationId, исполнение одного
         businessTaskId — не более одного раза.
       </p>
-      <SummaryCards state={state.data} />
+      <SummaryCards state={displayState} />
+      <ScenarioSection state={displayState} onApplied={setAppliedState} />
     </section>
   )
 }

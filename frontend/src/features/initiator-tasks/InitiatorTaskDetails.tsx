@@ -20,9 +20,14 @@ function AcceptanceBlock({ task }: { task: TaskDetails }) {
           {task.acceptance.confirmedAt ? ` ${formatUtcAsLocal(task.acceptance.confirmedAt)}` : ''}
         </p>
       ) : (
-        <p className="task-block__value" role="status">
-          Приём ещё не подтверждён
-        </p>
+        <div role="status">
+          <p className="task-block__value">Приём ещё не подтверждён</p>
+          {task.userStatus === 'DONE' && task.actualResult.outcome === 'SUCCESS' ? (
+            <p className="task-block__detail">
+              Ответ о приёме не был получен; зелёный статус подтверждён фактическим результатом.
+            </p>
+          ) : null}
+        </div>
       )}
     </section>
   )
@@ -100,6 +105,27 @@ function ActualResultBlock({ task }: { task: TaskDetails }) {
 }
 
 /**
+ * Решение оператора о ручном закрытии. Остаётся на карточке даже после
+ * позднего фактического результата: закрытие не отменяется и не переписывается.
+ */
+function ManualCloseBlock({ task }: { task: TaskDetails }) {
+  const close = task.manualClose
+  if (!close) {
+    return null
+  }
+  return (
+    <section className="task-block task-block--closed" aria-label="Ручное закрытие">
+      <h2>Ручное закрытие</h2>
+      <p className="task-block__value" role="status">
+        Закрыто оператором{close.closedBy ? ` ${close.closedBy}` : ''}
+        {close.closedAt ? ` ${formatUtcAsLocal(close.closedAt)}` : ''}
+      </p>
+      {close.reason ? <p className="task-block__detail">Причина: {close.reason}</p> : null}
+    </section>
+  )
+}
+
+/**
  * Карточка собственного задания инициатора. Блоки приёма, требуемого действия
  * и фактического результата независимы: зелёная отметка подтверждённого приёма
  * не скрывает постоянную ошибку содержимого, а отсутствие результата не
@@ -141,6 +167,7 @@ export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: strin
         <AcceptanceBlock task={task} />
         <RequiredActionBlock task={task} />
         <ActualResultBlock task={task} />
+        <ManualCloseBlock task={task} />
       </div>
       <TaskHistorySection businessTaskId={businessTaskId} />
     </article>

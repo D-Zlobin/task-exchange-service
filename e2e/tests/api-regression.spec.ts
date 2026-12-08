@@ -418,13 +418,17 @@ test('6. Восемь параллельных повторов одного к�
       expect(detail.businessTaskId, 'все вызовы получили одно задание').toBe(businessTaskId)
       expect(detail.title).toBe(parallelTitle)
       expect(detail.initiatorLogin).toBe('initiator')
-      // Начальное состояние не подменяется фактическим успехом.
-      expect(detail.userStatus, 'начальный пользовательский статус').toBe('SENDING')
-      expect(detail.acceptance.confirmed, 'приём ещё не подтверждён').toBe(false)
-      expect(detail.requiredAction.type).toBe('NONE')
-      expect(detail.actualResult.outcome, 'фактическое исполнение не подтверждено').toBe(
-        'NOT_CONFIRMED',
+      // Scheduler может уже получить реальный ACCEPTED; DONE без приёма или фактического SUCCESS запрещён.
+      expect(['SENDING', 'DONE'], 'состояние соответствует реальной доставке').toContain(
+        detail.userStatus,
       )
+      if (detail.userStatus === 'DONE') {
+        expect(
+          detail.acceptance.confirmed || detail.actualResult.outcome === 'SUCCESS',
+          'DONE имеет подтверждение приёма или фактический успех',
+        ).toBe(true)
+      }
+      expect(detail.requiredAction.type).toBe('NONE')
     }
 
     // PostgreSQL: ровно одно задание, один элемент очереди, один ключ.
@@ -432,15 +436,26 @@ test('6. Восемь параллельных повторов одного к�
       await queryCount('main-db', `tasks WHERE title = ${sqlLiteral(parallelTitle)}`),
       'одно задание по уникальному названию',
     ).toBe(1)
+    const queueState = await queryScalar(
+      'main-db',
+      `SELECT q.exchange_state || ' ' || q.attempt_count
+       FROM delivery_queue q JOIN tasks t ON t.business_task_id = q.business_task_id
+       WHERE t.title = ${sqlLiteral(parallelTitle)}`,
+    )
     expect(
-      await queryScalar(
-        'main-db',
-        `SELECT q.exchange_state || ' ' || q.attempt_count
-         FROM delivery_queue q JOIN tasks t ON t.business_task_id = q.business_task_id
-         WHERE t.title = ${sqlLiteral(parallelTitle)}`,
-      ),
-      'одна запись очереди в исходном состоянии',
-    ).toBe('PENDING_SEND 0')
+      queueState,
+      'одна очередь: ещё не отправлена либо ровно одна NORMAL-доставка уже принята',
+    ).toMatch(/^(?:PENDING_SEND 0|PENDING_RESULT 1)$/)
+    if (queueState === 'PENDING_RESULT 1') {
+      expect(
+        await queryCount(
+          'main-db',
+          `delivery_operations d JOIN tasks t ON t.business_task_id = d.business_task_id
+           WHERE t.title = ${sqlLiteral(parallelTitle)}`,
+        ),
+        'подтверждённому приёму соответствует ровно одна операция',
+      ).toBe(1)
+    }
     expect(
       await queryScalar(
         'main-db',
