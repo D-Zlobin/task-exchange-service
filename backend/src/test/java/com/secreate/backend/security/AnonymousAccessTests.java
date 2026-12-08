@@ -5,8 +5,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,6 +59,22 @@ class AnonymousAccessTests extends SecurityTestBase {
     })
     void anonymousPostIsUnauthorized(String path) throws Exception {
         assertUnauthorized(mockMvc.perform(post(path)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/api/tasks/" + TASK_ID,
+            "/api/dashboard",
+            "/api/me",
+            "/api/operator/reconciliation/run",
+            "/api/external-service/state"
+    })
+    void anonymousPutPatchDeleteIsUnauthorized(String path) throws Exception {
+        // Неразрешённые изменяющие методы отклоняются до проверки существования
+        // контроллера: аноним получает 401 из общего правила матрицы.
+        assertUnauthorized(mockMvc.perform(put(path)));
+        assertUnauthorized(mockMvc.perform(patch(path)));
+        assertUnauthorized(mockMvc.perform(delete(path)));
     }
 
     @Test

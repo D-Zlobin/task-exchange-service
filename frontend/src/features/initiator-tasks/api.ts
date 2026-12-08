@@ -2,6 +2,7 @@ import { apiGet } from '../../api/client'
 import type { components } from '../../api/schema'
 
 export type UserStatus = components['schemas']['UserStatus']
+export type ExchangeState = components['schemas']['ExchangeState']
 export type TaskListItem = components['schemas']['TaskListItem']
 export type TaskPage = components['schemas']['TaskPage']
 export type TaskDetails = components['schemas']['TaskDetails']
@@ -36,6 +37,48 @@ export function fetchTaskList(params: TaskListParams): Promise<TaskPage> {
       scope: 'mine',
       query: params.query || undefined,
       status: params.status || undefined,
+      sort: params.sort,
+      page: params.page,
+      size: TASK_LIST_PAGE_SIZE,
+    },
+  })
+}
+
+export interface ManagerTaskListParams {
+  /** Поисковая строка по названию и описанию. */
+  query: string
+  /** Пустая строка — без фильтра по состоянию обмена. */
+  exchangeState: ExchangeState | ''
+  /** Пустая строка — без фильтра по фактическому исполнению. */
+  actualOutcome: ActualOutcome | ''
+  /** Логин инициатора; пустая строка — без фильтра. */
+  initiator: string
+  /** Нижняя граница периода, UTC ISO из контракта; пустая строка — без фильтра. */
+  from: string
+  /** Верхняя граница периода, UTC ISO из контракта; пустая строка — без фильтра. */
+  to: string
+  sort: TaskListSort
+  /** Номер страницы, zero-based. */
+  page: number
+}
+
+/**
+ * Общий реестр руководителя (только чтение). Используются разрешённые
+ * руководителю фильтры контракта — поиск, инициатор, состояния и период;
+ * фильтр пользовательского статуса остаётся инициаторским представлением и
+ * здесь не применяется. Технические секреты и изменяющие действия контракт
+ * этому пути не предоставляет.
+ */
+export function fetchManagerTaskList(params: ManagerTaskListParams): Promise<TaskPage> {
+  return apiGet('/api/tasks', {
+    query: {
+      scope: 'all',
+      query: params.query || undefined,
+      exchangeState: params.exchangeState || undefined,
+      actualOutcome: params.actualOutcome || undefined,
+      initiator: params.initiator || undefined,
+      from: params.from || undefined,
+      to: params.to || undefined,
       sort: params.sort,
       page: params.page,
       size: TASK_LIST_PAGE_SIZE,

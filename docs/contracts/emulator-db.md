@@ -486,17 +486,20 @@ JSON: `activeScenario` [07].
 | `actor_owner_account_id` | bigint | да | FK → `owner_account` — автор; `USER` ⇒ NOT NULL, `SYSTEM` ⇒ NULL; JSON `actor` — логин автора (представление SYSTEM-записей — см. §9) |
 | `preset_at_action` | varchar(32) | нет | снапшот активного пресета на момент действия |
 | `preset_to` | varchar(32) | да | новый пресет (для `SCENARIO_CHANGED`, JSON `scenario` [07]); NULL для остальных действий |
-| `result_seq` | bigint | да | FK → `result` — созданный результат (`CORRECTED_RESULT_CREATED`); для команд — NULL |
-| `delivery_command_id` | bigint | да | FK → `delivery_command` — команда доставки (`RESULTS_RELEASED`) |
-| `details` | jsonb | да | параметры действия: упорядоченный список `result_id` команды (для `RESULTS_RELEASED`, JSON `resultIds` [07]) |
+| `result_seq` | bigint | да | FK → `result` — созданный результат (`CORRECTED_RESULT_CREATED`) или автоматически доставленный (`RESULT_DELIVERED`, начиная с V4); для остальных действий — NULL |
+| `delivery_command_id` | bigint | да | FK → `delivery_command` — команда ручной (`RESULTS_RELEASED`) или автоматической (`RESULT_DELIVERED`, начиная с V4) доставки |
+| `details` | jsonb | да | параметры действия: упорядоченный список `result_id` команды (для `RESULTS_RELEASED`, JSON `resultIds` [07]); `resultSeq` у автоматической доставки сохраняется и для совместимости с записями до V4 |
 
 Ограничения: CHECK `action` в наборе [07]; CHECK `actor_kind IN ('USER','SYSTEM')`;
 `actor_kind = 'USER'` ⇒ `actor_owner_account_id IS NOT NULL`;
 `actor_kind = 'SYSTEM'` ⇒ `actor_owner_account_id IS NULL`;
-`SCENARIO_CHANGED` ⇒ `preset_to IS NOT NULL`.
-Журнал только пополняется: приложение не выполняет `UPDATE`/`DELETE`; в
-будущей DDL рекомендуется закрепить это правами (владение технической ролью,
-`REVOKE UPDATE, DELETE`).
+`SCENARIO_CHANGED` ⇒ `preset_to IS NOT NULL`. Начиная с V4 новые записи
+`CORRECTED_RESULT_CREATED` и `RESULT_DELIVERED` требуют `result_seq`, а
+`RESULTS_RELEASED` и `RESULT_DELIVERED` — `delivery_command_id`. Ограничения
+ссылок добавлены как `NOT VALID`: старые `RESULT_DELIVERED` без прямых ссылок
+сохраняются как есть, без восстановления ссылок задним числом; новые строки проверяются.
+Журнал только пополняется: приложение не выполняет `UPDATE`/`DELETE`, а V2
+отзывает эти права у PUBLIC.
 
 Индексы: PK; `(occurred_at DESC)` — лента аудита `GET /management/api/audit?...`
 и `GET /external-service/audit?...` с пагинацией и `occurredAt,desc` [07];

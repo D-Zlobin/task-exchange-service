@@ -1,8 +1,7 @@
 package com.secreate.emulator.management.release;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.secreate.emulator.management.audit.ExternalAuditJournal;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +11,11 @@ import java.util.UUID;
 
 /**
  * Журнал команд ручной доставки: атомарное создание команды delivery_command,
- * записи аудита RESULTS_RELEASED и резервирование Idempotency-Key одной
- * транзакцией, а также завершение или освобождение ключа по итогам доставки.
- * Ключ резервируется до исполнения, чтобы одновременные повторы с тем же
- * ключом сериализовались, а расхождение тел отклонялось конфликтом.
+ * записи аудита RESULTS_RELEASED (через единый журнал внешнего аудита) и
+ * резервирование Idempotency-Key одной транзакцией, а также завершение или
+ * освобождение ключа по итогам доставки. Ключ резервируется до исполнения,
+ * чтобы одновременные повторы с тем же ключом сериализовались, а расхождение
+ * тел отклонялось конфликтом.
  */
 @Component
 public class ReleaseJournal {
@@ -24,10 +24,12 @@ public class ReleaseJournal {
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final ExternalAuditJournal auditJournal;
 
-    public ReleaseJournal(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+    public ReleaseJournal(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, ExternalAuditJournal auditJournal) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.auditJournal = auditJournal;
     }
 
     /**
@@ -50,13 +52,7 @@ public class ReleaseJournal {
                 (rs, rowNum) -> rs.getLong(1),
                 ReleaseResultsSupport.toOrderedIdsJson(objectMapper, orderedResultIds), ownerAccountId,
                 presetAtCommand).get(0);
-        jdbcTemplate.update("""
-                        INSERT INTO external_audit (occurred_at, action, actor_kind, actor_owner_account_id,
-                                                    preset_at_action, result_seq, delivery_command_id, details)
-                        VALUES (now(), 'RESULTS_RELEASED', 'USER', ?, ?, NULL, ?, ?::jsonb)
-                        """,
-                ownerAccountId, presetAtCommand, commandId,
-                auditDetailsJson(orderedResultIds));
+        auditJournal.recordResultsReleased(ownerAccountId, presetAtCommand, commandId, orderedResultIds);
         long claimId = jdbcTemplate.query("""
                         INSERT INTO idempotency_key (endpoint, key, owner_account_id, request_hash,
                                                      response_snapshot, created_result_seq, created_command_id,
@@ -83,13 +79,6 @@ public class ReleaseJournal {
     @Transactional
     public void release(long claimId) {
         jdbcTemplate.update("DELETE FROM idempotency_key WHERE id = ?", claimId);
-    }
-
-    private String auditDetailsJson(List<UUID> orderedResultIds) {
-        ObjectNode details = objectMapper.createObjectNode();
-        ArrayNode resultIds = details.putArray("resultIds");
-        orderedResultIds.forEach(id -> resultIds.add(id.toString()));
-        return details.toString();
     }
 
     /** Резерв ключа: идентификатор записи idempotency_key и созданной команды. */

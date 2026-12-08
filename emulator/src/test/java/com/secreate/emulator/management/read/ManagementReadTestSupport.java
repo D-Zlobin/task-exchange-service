@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Общая поддержка профильных проверок WP-02-09: сессия владельца, чтение JSON
  * и воспроизводимая подготовка данных прямыми INSERT в реальной PostgreSQL
- * эмулятора (та же схема V1–V3, что использует приём WP-02-04).
+ * эмулятора (та же схема V1–V4, что использует приём WP-02-04).
  */
 abstract class ManagementReadTestSupport extends ManagementApiTestBase {
 

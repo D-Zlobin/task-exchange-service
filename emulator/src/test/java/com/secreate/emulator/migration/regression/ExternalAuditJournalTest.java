@@ -22,10 +22,12 @@ class ExternalAuditJournalTest extends RegressionTestBase {
         long operationId = insertIncomingOperation(connection, taskId, UUID.randomUUID(), "ACCEPTED");
         long resultSeq = insertSuccessResult(taskId, operationId);
         long commandId = insertManualCommand(ownerId);
+        long automaticCommandId = insertAutomaticCommand();
 
         insertAudit("CORRECTED_RESULT_CREATED", "USER", ownerId, resultSeq, null);
         insertAudit("RESULTS_RELEASED", "USER", ownerId, null, commandId);
-        insertAudit("RESULT_DELIVERED", "SYSTEM", null, null, null);
+        // V4: фактическая доставка (SYSTEM) ссылается на результат и команду.
+        insertAudit("RESULT_DELIVERED", "SYSTEM", null, resultSeq, automaticCommandId);
 
         expectSqlState(SQLSTATE_FOREIGN_KEY_VIOLATION,
                 () -> insertAudit("CORRECTED_RESULT_CREATED", "USER", ownerId, 999_999L, null));
@@ -33,6 +35,8 @@ class ExternalAuditJournalTest extends RegressionTestBase {
                 () -> insertAudit("RESULTS_RELEASED", "USER", ownerId, null, 999_999L));
         expectSqlState(SQLSTATE_FOREIGN_KEY_VIOLATION,
                 () -> insertAudit("RESULTS_RELEASED", "USER", 999_999L, null, commandId));
+        expectSqlState(SQLSTATE_FOREIGN_KEY_VIOLATION,
+                () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null, 999_999L, automaticCommandId));
         assertThat(countRows(connection, "external_audit")).isEqualTo(3);
     }
 
@@ -92,6 +96,17 @@ class ExternalAuditJournalTest extends RegressionTestBase {
                 "INSERT INTO delivery_command (kind, ordered_result_ids, created_at, created_by_owner_account_id, "
                         + "preset_at_command) VALUES ('MANUAL', '[]'::jsonb, now(), ?, 'NORMAL') RETURNING id")) {
             ps.setLong(1, ownerId);
+            try (var rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    private long insertAutomaticCommand() throws Exception {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "INSERT INTO delivery_command (kind, ordered_result_ids, created_at, created_by_owner_account_id, "
+                        + "preset_at_command) VALUES ('AUTOMATIC', '[]'::jsonb, now(), NULL, 'NORMAL') RETURNING id")) {
             try (var rs = ps.executeQuery()) {
                 assertThat(rs.next()).isTrue();
                 return rs.getLong(1);

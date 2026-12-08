@@ -14,11 +14,13 @@ export interface NavItem {
  * удобство, а не авторизация: сервер проверяет права сам.
  */
 export const NAV_ITEMS: NavItem[] = [
+  { to: '/dashboard', label: 'Сводная панель', roles: ['MANAGER'] },
   { to: '/tasks', label: 'Реестр заданий', roles: ['INITIATOR', 'MANAGER'] },
   { to: '/operator/tasks', label: 'Реестр заданий', roles: ['OPERATOR'] },
   { to: '/operator/tasks/problem-queue', label: 'Очередь проблем', roles: ['OPERATOR'] },
   { to: '/tasks/new', label: 'Создать задание', roles: ['INITIATOR'] },
   { to: '/inbound-errors', label: 'Входящие ошибки', roles: ['OPERATOR', 'MANAGER'] },
+  { to: '/reconciliation', label: 'Сверка', roles: ['OPERATOR', 'MANAGER'] },
   { to: '/external-service', label: 'Внешний сервис', roles: ['OPERATOR', 'MANAGER'] },
   { to: '/reports/executions', label: 'Отчёты', roles: ['INITIATOR', 'OPERATOR', 'MANAGER'] },
 ]

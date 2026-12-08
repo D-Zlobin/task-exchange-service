@@ -33,7 +33,7 @@ function AcceptanceBlock({ task }: { task: TaskDetails }) {
   )
 }
 
-function RequiredActionBlock({ task }: { task: TaskDetails }) {
+function RequiredActionBlock({ task, viewerRole }: { task: TaskDetails; viewerRole: TaskViewerRole }) {
   const navigate = useNavigate()
   const correctionRequired = task.requiredAction.type === 'CORRECTED_COPY_REQUIRED'
 
@@ -54,9 +54,16 @@ function RequiredActionBlock({ task }: { task: TaskDetails }) {
           {task.requiredAction.message ? (
             <p className="task-block__detail">{task.requiredAction.message}</p>
           ) : null}
-          <button type="button" className="task-list__button" onClick={openCorrectedCopy}>
-            Создать исправленную копию
-          </button>
+          {viewerRole === 'INITIATOR' ? (
+            <button type="button" className="task-list__button" onClick={openCorrectedCopy}>
+              Создать исправленную копию
+            </button>
+          ) : (
+            <p className="task-block__detail">
+              Исправленную копию создаёт инициатор задания; для руководителя карточка доступна
+              только для чтения.
+            </p>
+          )}
         </div>
       ) : (
         <p className="task-block__value" role="status">
@@ -126,12 +133,26 @@ function ManualCloseBlock({ task }: { task: TaskDetails }) {
 }
 
 /**
- * Карточка собственного задания инициатора. Блоки приёма, требуемого действия
- * и фактического результата независимы: зелёная отметка подтверждённого приёма
- * не скрывает постоянную ошибку содержимого, а отсутствие результата не
- * выглядит как успех.
+ * Роль читателя карточки задания. Инициатор получает действие исправленной
+ * копии; руководитель читает ту же карточку без изменяющих действий, с
+ * видимым логином инициатора.
  */
-export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: string }) {
+export type TaskViewerRole = 'INITIATOR' | 'MANAGER'
+
+/**
+ * Карточка задания с независимыми блоками приёма, требуемого действия и
+ * фактического результата: зелёная отметка подтверждённого приёма не скрывает
+ * постоянную ошибку содержимого, а отсутствие результата не выглядит как
+ * успех. История читается тем же разрешённым API; изменяющие действия
+ * ограничены ролью инициатора.
+ */
+export function TaskDetailsView({
+  businessTaskId,
+  viewerRole,
+}: {
+  businessTaskId: string
+  viewerRole: TaskViewerRole
+}) {
   const details = useApiQuery({
     queryFn: () => fetchTaskDetails(businessTaskId),
     pollingIntervalMs: DEFAULT_POLLING_INTERVAL_MS,
@@ -152,7 +173,8 @@ export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: strin
       <header className="task-card__header">
         <h1>{task.title}</h1>
         <p className="task-card__meta">
-          Создано {formatUtcAsLocal(task.createdAt)} ·{' '}
+          Создано {formatUtcAsLocal(task.createdAt)}
+          {viewerRole === 'MANAGER' ? ` · Инициатор ${task.initiatorLogin}` : ''} ·{' '}
           <TaskStatusBadge status={task.userStatus} />
         </p>
         {task.correctedFromTaskId ? (
@@ -165,11 +187,16 @@ export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: strin
       <p className="task-card__description">{task.description}</p>
       <div className="task-card__blocks">
         <AcceptanceBlock task={task} />
-        <RequiredActionBlock task={task} />
+        <RequiredActionBlock task={task} viewerRole={viewerRole} />
         <ActualResultBlock task={task} />
         <ManualCloseBlock task={task} />
       </div>
       <TaskHistorySection businessTaskId={businessTaskId} />
     </article>
   )
+}
+
+/** Карточка собственного задания инициатора с действием исправленной копии. */
+export function InitiatorTaskDetails({ businessTaskId }: { businessTaskId: string }) {
+  return <TaskDetailsView businessTaskId={businessTaskId} viewerRole="INITIATOR" />
 }

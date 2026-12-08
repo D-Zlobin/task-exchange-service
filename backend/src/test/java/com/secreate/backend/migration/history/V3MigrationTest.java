@@ -13,20 +13,20 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Чистое применение цепочки V1…V5 к пустой PostgreSQL 16 и повторные
+ * Чистое применение цепочки V1…V6 к пустой PostgreSQL 16 и повторные
  * validate/migrate без изменения checksum.
  */
 class V3MigrationTest extends HistoryMigrationTestBase {
 
     @Test
-    void v1V2V3V4V5AppliedInOrder() {
+    void v1V2V3V4V5V6AppliedInOrder() {
         List<String> appliedVersions = new ArrayList<>();
         for (MigrationInfo info : flyway().info().all()) {
             if (info.getState().isApplied()) {
                 appliedVersions.add(info.getVersion().toString());
             }
         }
-        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5");
+        assertThat(appliedVersions).containsExactly("1", "2", "3", "4", "5", "6");
     }
 
     @Test

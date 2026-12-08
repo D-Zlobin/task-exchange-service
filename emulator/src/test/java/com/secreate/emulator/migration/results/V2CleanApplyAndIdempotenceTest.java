@@ -13,13 +13,15 @@ class V2CleanApplyAndIdempotenceTest extends ResultsMigrationTestBase {
     @Test
     void cleanDatabaseReceivesAllMigrationsAndAllTables() throws Exception {
         var applied = db.flyway().info().applied();
-        assertThat(applied).hasSize(3);
+        assertThat(applied).hasSize(4);
         assertThat(applied[0].getVersion().toString()).isEqualTo("1");
         assertThat(applied[0].getDescription()).isEqualTo("create owner tasks operations and executions");
         assertThat(applied[1].getVersion().toString()).isEqualTo("2");
         assertThat(applied[1].getDescription()).isEqualTo("create results delivery scenario keys and audit");
         assertThat(applied[2].getVersion().toString()).isEqualTo("3");
         assertThat(applied[2].getDescription()).isEqualTo("seed demo owner");
+        assertThat(applied[3].getVersion().toString()).isEqualTo("4");
+        assertThat(applied[3].getDescription()).isEqualTo("extend external audit links");
 
         assertThat(baseTableNames()).containsExactlyInAnyOrder(
                 "owner_account", "external_task", "incoming_operation", "execution",

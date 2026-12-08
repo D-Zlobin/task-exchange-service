@@ -24,12 +24,18 @@ describe('AppRoutes: ролевая навигация и защита марш�
     expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
   })
 
-  it('вошедшему инициатору путь /reports/executions показывает заглушку', async () => {
-    stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR))
+  it('вошедшему инициатору путь /reports/executions показывает собственный отчёт', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.INITIATOR),
+      {
+        match: (url) => url.startsWith('/api/reports/executions?'),
+        respond: () => jsonResponse({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      },
+    )
     renderAppAt('/reports/executions')
 
     expect(await screen.findByRole('heading', { name: 'Отчёт фактического успеха' })).toBeInTheDocument()
-    expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
   })
 
   it('инициатору /tasks показывает реальный реестр без заглушки', async () => {
@@ -75,22 +81,19 @@ describe('AppRoutes: ролевая навигация и защита марш�
     expect(requested.some((url) => url.startsWith(`/api/tasks/${TASK_ID_1}/history?`))).toBe(true)
   })
 
-  it.each(['OPERATOR', 'MANAGER'] as const)(
-    '%s на /tasks и /tasks/:id видит честную заглушку, а не данные инициатора',
-    async (role) => {
-      const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS[role]))
-      renderAppAt('/tasks')
+  it('оператор на /tasks и /tasks/:id видит честную заглушку, а не данные инициатора', async () => {
+    const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
+    renderAppAt('/tasks')
 
-      expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
-      expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
-      expect(
-        fetchMock.mock.calls.some((call) => String(call[0]).startsWith('/api/tasks?')),
-      ).toBe(false)
+    expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+    expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some((call) => String(call[0]).startsWith('/api/tasks?')),
+    ).toBe(false)
 
-      renderAppAt(`/tasks/${TASK_ID_1}`)
-      expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
-    },
-  )
+    renderAppAt(`/tasks/${TASK_ID_1}`)
+    expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
+  })
 
   it('меню инициатора не содержит операторских разделов и входящих ошибок', async () => {
     stubFetchRoutes(meAuthenticated(DEMO_USERS.INITIATOR), taskListRoute())
@@ -135,8 +138,56 @@ describe('AppRoutes: ролевая навигация и защита марш�
     expect(await screen.findByText('Доступ к этому разделу запрещён')).toBeInTheDocument()
   })
 
+  it('оператору подключён реестр входящих ошибок', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.OPERATOR),
+      {
+        match: (url) => url.startsWith('/api/operator/inbound-errors?'),
+        respond: () => jsonResponse({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      },
+    )
+    renderAppAt('/inbound-errors')
+
+    expect(await screen.findByRole('heading', { name: 'Входящие ошибки' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+  })
+
+  it('оператору и руководителю подключена сверка без заглушки', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.MANAGER),
+      {
+        match: (url) => url.startsWith('/api/operator/reconciliation/runs?'),
+        respond: () => jsonResponse({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      },
+    )
+    renderAppAt('/reconciliation')
+
+    expect(await screen.findByRole('heading', { name: 'Сверка результатов' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /запустить сверку/i })).not.toBeInTheDocument()
+  })
+
+  it('руководителю подключена сводная панель', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.MANAGER),
+      {
+        match: (url) => url === '/api/dashboard',
+        respond: () => jsonResponse({
+          totalTasks: 0,
+          pendingTasks: 0,
+          actionRequiredTasks: 0,
+          manuallyClosedTasks: 0,
+          succeededTasks: 0,
+          executionErrorTasks: 0,
+        }),
+      },
+    )
+    renderAppAt('/dashboard')
+
+    expect(await screen.findByRole('heading', { name: 'Сводная панель' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+  })
+
   it.each([
-    ['/inbound-errors', 'Входящие ошибки'],
     ['/external-service', 'Внешний сервис: состояние'],
     ['/external-service/tasks', 'Внешние задания'],
     ['/external-service/operations', 'Внешние операции'],

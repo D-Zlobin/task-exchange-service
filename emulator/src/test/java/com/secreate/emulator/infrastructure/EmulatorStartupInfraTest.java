@@ -52,7 +52,7 @@ class EmulatorStartupInfraTest {
     @Test
     void cleanStartAppliesFullMigrationChain() {
         List<MigrationInfo> applied = List.of(flyway.info().applied());
-        assertThat(applied).extracting(info -> info.getVersion().getVersion()).containsExactly("1", "2", "3");
+        assertThat(applied).extracting(info -> info.getVersion().getVersion()).containsExactly("1", "2", "3", "4");
         assertThat(applied).allMatch(info -> info.getState().isApplied());
         assertThat(flyway.info().pending()).isEmpty();
         flyway.validate();

@@ -15,8 +15,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
+import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.PATCH;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
 
 /**
@@ -37,6 +40,11 @@ import static org.springframework.security.web.util.matcher.AntPathRequestMatche
  * POST /api/integration/results — технический callback внешнего сервиса:
  * доступ по сервисному токену X-Service-Token (ServiceTokenAuthFilter, роль
  * EXTERNAL_SERVICE), браузерная сессия на этот путь прав не даёт.
+ *
+ * Завершающее правило матрицы: любой POST/PUT/PATCH/DELETE вне явно
+ * перечисленных разрешённых endpoint отклоняется (denyAll) для всех ролей
+ * независимо от наличия контроллера, поэтому руководитель остаётся read-only
+ * даже при появлении новых изменяющих endpoint.
  */
 @Configuration
 @EnableWebSecurity
@@ -98,6 +106,18 @@ public class SecurityConfig {
                                 .hasAnyRole("OPERATOR", "MANAGER")
                         .requestMatchers(antMatcher(POST, "/api/integration/results"))
                                 .hasRole("EXTERNAL_SERVICE")
+                        // Матрица запрещённых действий: любой изменяющий метод вне
+                        // явно разрешённых выше endpoint (login/logout, создание
+                        // INITIATOR, операторские действия, технический callback)
+                        // отклоняется для всех ролей, даже если позже появится
+                        // новый контроллер. Для руководителя это гарантирует
+                        // read-only: единственный разрешённый POST — logout.
+                        // Анонимный запрос получает 401, аутентифицированный — 403.
+                        .requestMatchers(antMatcher(POST, "/**"),
+                                antMatcher(PUT, "/**"),
+                                antMatcher(PATCH, "/**"),
+                                antMatcher(DELETE, "/**"))
+                                .denyAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint(authenticationEntryPoint)

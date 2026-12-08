@@ -6,29 +6,26 @@ import { RequireAuth } from './features/auth/RequireAuth'
 import { RequireRole } from './features/auth/RequireRole'
 import { navItemsForRole } from './features/auth/nav-items'
 import { ROLE_LABELS } from './features/auth/role-labels'
+import { ExecutionReportPage } from './pages/ExecutionReportPage'
+import { InboundErrorDetailsPage } from './pages/InboundErrorDetailsPage'
+import { InboundErrorsPage } from './pages/InboundErrorsPage'
 import { InitiatorTaskDetailsPage } from './pages/InitiatorTaskDetailsPage'
 import { InitiatorTaskNewPage } from './pages/InitiatorTaskNewPage'
 import { InitiatorTasksPage } from './pages/InitiatorTasksPage'
 import { LoginPage } from './pages/LoginPage'
+import { ManagerDashboardPage } from './pages/ManagerDashboardPage'
 import { OperatorProblemQueuePage } from './pages/OperatorProblemQueuePage'
 import { OperatorTaskDetailsPage } from './pages/OperatorTaskDetailsPage'
 import { OperatorTasksPage } from './pages/OperatorTasksPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { ReconciliationPage } from './pages/ReconciliationPage'
 import './app.css'
 
 const EXTERNAL_SERVICE_ROOT = '/external-service'
 const OPERATOR_AND_MANAGER = ['OPERATOR', 'MANAGER'] as const
 const OPERATOR_ONLY = ['OPERATOR'] as const
 const INITIATOR_ONLY = ['INITIATOR'] as const
-
-function InboundErrorsPlaceholder() {
-  return (
-    <PlaceholderPage
-      title="Входящие ошибки"
-      description="Общий реестр и карточки входящих ошибок callback появятся позже (GET /api/operator/inbound-errors, GET /api/operator/inbound-errors/{id})."
-    />
-  )
-}
+const MANAGER_ONLY = ['MANAGER'] as const
 
 function ExternalServicePlaceholder({ title, description }: { title: string; description: string }) {
   return <PlaceholderPage title={title} description={description} />
@@ -45,6 +42,14 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
+        <Route
+          path="/dashboard"
+          element={
+            <RequireRole roles={MANAGER_ONLY}>
+              <ManagerDashboardPage />
+            </RequireRole>
+          }
+        />
         <Route path="/tasks" element={<InitiatorTasksPage />} />
         <Route path="/tasks/:businessTaskId" element={<InitiatorTaskDetailsPage />} />
         <Route
@@ -83,7 +88,23 @@ export function AppRoutes() {
           path="/inbound-errors"
           element={
             <RequireRole roles={OPERATOR_AND_MANAGER}>
-              <InboundErrorsPlaceholder />
+              <InboundErrorsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/inbound-errors/:id"
+          element={
+            <RequireRole roles={OPERATOR_AND_MANAGER}>
+              <InboundErrorDetailsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/reconciliation"
+          element={
+            <RequireRole roles={OPERATOR_AND_MANAGER}>
+              <ReconciliationPage />
             </RequireRole>
           }
         />
@@ -153,15 +174,7 @@ export function AppRoutes() {
             </RequireRole>
           }
         />
-        <Route
-          path="/reports/executions"
-          element={
-            <PlaceholderPage
-              title="Отчёт фактического успеха"
-              description="Отчёт по фактически успешным заданиям и выгрузка CSV появятся позже (GET /api/reports/executions, GET /api/reports/executions.csv)."
-            />
-          }
-        />
+        <Route path="/reports/executions" element={<ExecutionReportPage />} />
       </Route>
       <Route path="/" element={<Navigate to="/tasks" replace />} />
       <Route

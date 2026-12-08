@@ -367,6 +367,7 @@ AND char_length(error_message) BETWEEN 1 AND 4000 AND payload IS NULL)`;
 | Поле | Тип | Обяз. | Описание |
 | --- | --- | --- | --- |
 | `id` | bigint identity | да | Внутренний идентификатор записи |
+| `public_id` | uuid | да | Публичный идентификатор API; уникален, назначается миграцией V6 через `gen_random_uuid()` |
 | `received_at` | timestamptz | да | Время получения сообщения |
 | `business_task_id` | uuid | нет | Доступные идентификаторы из сообщения, если удалось извлечь; все три nullable |
 | `operation_id` | uuid | нет | — «—» |

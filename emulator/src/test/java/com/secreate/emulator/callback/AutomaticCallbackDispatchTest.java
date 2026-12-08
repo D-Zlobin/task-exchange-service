@@ -68,6 +68,9 @@ class AutomaticCallbackDispatchTest extends CallbackTestBase {
         assertThat(audit.get("actor_kind")).isEqualTo("SYSTEM");
         assertThat(audit.get("actor_owner_account_id")).isNull();
         assertThat(audit.get("preset_at_action")).isEqualTo("NORMAL");
+        // WP-04-05: аудит автоматической доставки ссылается на результат и команду.
+        assertThat(audit.get("result_seq")).isEqualTo(seq);
+        assertThat(audit.get("delivery_command_id")).isEqualTo(command.get("id"));
         assertThat(objectMapper.readTree(audit.get("details").toString()).get("resultSeq").asLong())
                 .isEqualTo(seq);
     }

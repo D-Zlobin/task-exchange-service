@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 /**
  * Собственное окружение независимого регрессионного набора WP-01-10 (БД эмулятора):
  * один разделяемый PostgreSQL 16 на Testcontainers, к которому полная цепочка
- * миграций V1–V2 применяется напрямую через Flyway API и JDBC. Spring DataSource
+ * миграций V1–V4 применяется напрямую через Flyway API и JDBC. Spring DataSource
  * и контекст приложения не используются; прежние migration test base не наследуются.
  *
  * Каждый тест получает собственную свежую базу данных (создаётся до теста,

@@ -20,7 +20,7 @@ cd "$ROOT"
 
 COMPOSE_PROJECT="${COMPOSE_PROJECT:-secreate}"
 E2E_DIR="$ROOT/e2e"
-RESULTS_DIR="$E2E_DIR/test-results"
+RESULTS_DIR="${E2E_RESULTS_DIR:-$E2E_DIR/test-results}"
 
 log() { printf '[e2e] %s\n' "$*"; }
 fail() { printf '[e2e] ОШИБКА: %s\n' "$*" >&2; exit 1; }
@@ -40,10 +40,12 @@ log "окружение: $(node --version), npm $(npm --version), $(docker compo
 
 # --- 2. Точные npm-зависимости и Chromium ------------------------------------
 [[ -f "$E2E_DIR/package-lock.json" ]] || fail "нет e2e/package-lock.json — запуск невоспроизводим"
-log "установка зависимостей (npm ci)"
-npm --prefix "$E2E_DIR" ci --no-audit --no-fund
-log "установка Chromium (воспроизводимая версия из @playwright/test)"
-"$E2E_DIR/node_modules/.bin/playwright" install chromium
+if [[ "${E2E_SKIP_NPM_SETUP:-0}" != '1' ]]; then
+  log "установка зависимостей (npm ci)"
+  npm --prefix "$E2E_DIR" ci --no-audit --no-fund
+  log "установка Chromium (воспроизводимая версия из @playwright/test)"
+  "$E2E_DIR/node_modules/.bin/playwright" install chromium
+fi
 
 # --- 3. Подъём проектного окружения ------------------------------------------
 COMPOSE=(docker compose -p "$COMPOSE_PROJECT")
@@ -91,17 +93,21 @@ cleanup() {
 }
 trap cleanup EXIT
 
-log "сброс контейнеров проекта (down) и сборка/запуск (up -d --build)"
+log "сброс контейнеров проекта (down) и запуск"
 "${COMPOSE[@]}" down --remove-orphans
 "${COMPOSE[@]}" config --quiet
-"${COMPOSE[@]}" up -d --build
+UP_ARGS=(-d)
+if [[ "${E2E_SKIP_BUILD:-0}" != '1' ]]; then
+  UP_ARGS+=(--build)
+fi
+"${COMPOSE[@]}" up "${UP_ARGS[@]}"
 
 log "ожидание миграций и готовности сервисов"
 wait_healthy "${SERVICES[@]}"
 
 log "запуск Playwright-сценариев (Chromium, реальный Compose)"
 set +e
-(cd "$E2E_DIR" && ./node_modules/.bin/playwright test)
+(cd "$E2E_DIR" && ./node_modules/.bin/playwright test "$@")
 FINAL_RC=$?
 set -e
 

@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Чистый запуск приложения применяет всю цепочку V1–V5 к пустой PostgreSQL;
+ * Чистый запуск приложения применяет всю цепочку V1–V6 к пустой PostgreSQL;
  * повторный validate/migrate не меняет схему и checksum.
  */
 class FlywayMigrationApplicationTests extends InfrastructureTestBase {
@@ -27,7 +27,8 @@ class FlywayMigrationApplicationTests extends InfrastructureTestBase {
             "V2__create_exchange_and_reconciliation.sql",
             "V3__create_history_and_inbound_errors.sql",
             "V4__seed_demo_users.sql",
-            "V5__add_pending_manual_retry_trigger.sql");
+            "V5__add_pending_manual_retry_trigger.sql",
+            "V6__add_inbound_error_public_id.sql");
 
     @Autowired
     Flyway flyway;
@@ -44,8 +45,8 @@ class FlywayMigrationApplicationTests extends InfrastructureTestBase {
                 order by installed_rank
                 """);
 
-        assertThat(history).hasSize(5);
-        assertThat(history).extracting(row -> row.get("version")).containsExactly("1", "2", "3", "4", "5");
+        assertThat(history).hasSize(6);
+        assertThat(history).extracting(row -> row.get("version")).containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(history).extracting(row -> row.get("script")).containsExactlyElementsOf(EXPECTED_SCRIPTS);
         assertThat(history).allSatisfy(row -> {
             assertThat(row.get("success")).isEqualTo(true);
@@ -73,11 +74,11 @@ class FlywayMigrationApplicationTests extends InfrastructureTestBase {
     @Test
     void migrationMetadataMatchesChain() {
         List<MigrationInfo> applied = List.of(flyway.info().applied());
-        assertThat(applied).hasSize(5);
+        assertThat(applied).hasSize(6);
         assertThat(applied).allMatch(info -> info.getState().isApplied());
         assertThat(applied)
                 .extracting(info -> info.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6");
     }
 
     private List<Integer> appliedChecksums() {

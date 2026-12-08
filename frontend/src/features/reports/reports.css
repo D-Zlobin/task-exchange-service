@@ -1,0 +1,41 @@
+/* Общие классы реестра (task-list__) и бейджей (operator-badge) подключены
+   через operator-tasks.css; ниже — только классы отчёта. */
+@import url('../operator-tasks/operator-tasks.css');
+
+.execution-report__export {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.execution-report__export .task-list__button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.execution-report__export-error {
+  border: 1px solid #b3261e;
+  background: #fef2f2;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+.execution-report__export-error p {
+  margin: 0.15rem 0;
+}
+
+.execution-report__export-error-title {
+  font-weight: 600;
+}
+
+.execution-report__item {
+  align-items: flex-start;
+}
+
+.execution-report__close {
+  color: #92400e;
+  font-size: 0.85rem;
+}

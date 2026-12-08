@@ -7,6 +7,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Ограничения внешнего аудита: словари действий и авторов фиксируются V2,
+ * ссылки RESULT_DELIVERED на результат и команду доставки — V4
+ * (см. также V4ExternalAuditLinksTest).
+ */
 class V2ExternalAuditTest extends ResultsMigrationTestBase {
 
     @Test
@@ -16,21 +21,22 @@ class V2ExternalAuditTest extends ResultsMigrationTestBase {
         long operationId = insertOperation(taskId, UUID.randomUUID(), "ACCEPTED", null, "NORMAL");
         InsertedResult result = insertResult(taskId, operationId, "EXECUTION", "SUCCESS",
                 "AUTOMATIC", "DELIVERED", "NORMAL", "{}", null, null);
-        long commandId = insertDeliveryCommand("MANUAL", "[]", ownerId, "NORMAL");
+        long manualCommandId = insertDeliveryCommand("MANUAL", "[]", ownerId, "NORMAL");
+        long automaticCommandId = insertDeliveryCommand("AUTOMATIC", "[]", null, "NORMAL");
 
         insertAudit("SCENARIO_CHANGED", "USER", ownerId, "NORMAL", "UNAVAILABLE", null, null);
         insertAudit("CORRECTED_RESULT_CREATED", "USER", ownerId, "UNAVAILABLE", null, result.seq(), null);
-        insertAudit("RESULTS_RELEASED", "USER", ownerId, "UNAVAILABLE", null, null, commandId);
-        insertAudit("RESULT_DELIVERED", "SYSTEM", null, "NORMAL", null, null, null);
+        insertAudit("RESULTS_RELEASED", "USER", ownerId, "UNAVAILABLE", null, null, manualCommandId);
+        insertAudit("RESULT_DELIVERED", "SYSTEM", null, "NORMAL", null, result.seq(), automaticCommandId);
 
         assertSqlState("23514", () -> insertAudit("SCENARIO_CHANGED", "USER", null,
                 "NORMAL", "UNAVAILABLE", null, null));
         assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", ownerId,
-                "NORMAL", null, null, null));
+                "NORMAL", null, result.seq(), automaticCommandId));
         assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "USER", ownerId,
-                "NORMAL", null, null, null));
+                "NORMAL", null, result.seq(), automaticCommandId));
         assertSqlState("23514", () -> insertAudit("RESULTS_RELEASED", "SYSTEM", null,
-                "NORMAL", null, null, commandId));
+                "NORMAL", null, null, manualCommandId));
         assertSqlState("23514", () -> insertAudit("SCENARIO_CHANGED", "MACHINE", ownerId,
                 "NORMAL", "UNAVAILABLE", null, null));
 
@@ -65,11 +71,11 @@ class V2ExternalAuditTest extends ResultsMigrationTestBase {
         assertSqlState("23514", () -> insertAudit("RESULTS_RELEASED", "USER", ownerId,
                 "NORMAL", "UNAVAILABLE", null, commandId));
         assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
-                "NORMAL", "UNAVAILABLE", null, null));
+                "NORMAL", "UNAVAILABLE", result.seq(), commandId));
     }
 
     @Test
-    void correctedResultCreatedRequiresResultLinkAndOthersForbidIt() throws Exception {
+    void correctedResultCreatedAndDeliveredRequireResultLinkAndOthersForbidIt() throws Exception {
         long ownerId = insertOwnerAccount("owner-1");
         long taskId = insertTask("EXECUTION_SUCCEEDED");
         InsertedResult result = insertResult(taskId, null, "CORRECTED", "SUCCESS",
@@ -78,16 +84,16 @@ class V2ExternalAuditTest extends ResultsMigrationTestBase {
 
         assertSqlState("23514", () -> insertAudit("CORRECTED_RESULT_CREATED", "USER", ownerId,
                 "NORMAL", null, null, null));
+        assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
+                "NORMAL", null, null, commandId));
         assertSqlState("23514", () -> insertAudit("SCENARIO_CHANGED", "USER", ownerId,
                 "NORMAL", "UNAVAILABLE", result.seq(), null));
         assertSqlState("23514", () -> insertAudit("RESULTS_RELEASED", "USER", ownerId,
                 "NORMAL", null, result.seq(), commandId));
-        assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
-                "NORMAL", null, result.seq(), null));
     }
 
     @Test
-    void resultsReleasedRequiresCommandLinkAndOthersForbidIt() throws Exception {
+    void resultsReleasedAndDeliveredRequireCommandLinkAndOthersForbidIt() throws Exception {
         long ownerId = insertOwnerAccount("owner-1");
         long taskId = insertTask("EXECUTION_SUCCEEDED");
         InsertedResult result = insertResult(taskId, null, "EXECUTION", "SUCCESS",
@@ -95,12 +101,12 @@ class V2ExternalAuditTest extends ResultsMigrationTestBase {
 
         assertSqlState("23514", () -> insertAudit("RESULTS_RELEASED", "USER", ownerId,
                 "NORMAL", null, null, null));
+        assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
+                "NORMAL", null, result.seq(), null));
         assertSqlState("23514", () -> insertAudit("SCENARIO_CHANGED", "USER", ownerId,
                 "NORMAL", "UNAVAILABLE", null, 999_999L));
         assertSqlState("23514", () -> insertAudit("CORRECTED_RESULT_CREATED", "USER", ownerId,
                 "NORMAL", null, result.seq(), 999_999L));
-        assertSqlState("23514", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
-                "NORMAL", null, null, 999_999L));
     }
 
     @Test
@@ -128,6 +134,10 @@ class V2ExternalAuditTest extends ResultsMigrationTestBase {
                 "NORMAL", null, 999_999L, null));
         assertSqlState("23503", () -> insertAudit("RESULTS_RELEASED", "USER", ownerId,
                 "NORMAL", null, null, 999_999L));
+        assertSqlState("23503", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
+                "NORMAL", null, 999_999L, commandId));
+        assertSqlState("23503", () -> insertAudit("RESULT_DELIVERED", "SYSTEM", null,
+                "NORMAL", null, result.seq(), 999_999L));
         assertThat(countRows("external_audit")).isZero();
     }
 

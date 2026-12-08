@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { disposeAll, loginOwnerContext } from './support/api'
 import {
+  BACKEND_URL,
   CONSOLE_URL,
   INTERNAL_USERS,
   MAIN_UI_URL,
@@ -309,7 +310,7 @@ test('П11/П12: поздний release после close и отдельная �
     await expect(exchange).toContainText('Закрыто вручную')
 
     await compose(['stop', 'backend'])
-    await waitHttpGone('http://127.0.0.1:8080/actuator/health')
+    await waitHttpGone(`${BACKEND_URL}/actuator/health`)
     await owner.page.goto(new URL(`/results?businessTaskId=${taskId}`, CONSOLE_URL).toString())
     await owner.page.getByLabel('Фильтр по businessTaskId').fill(taskId)
     await owner.page.getByRole('button', { name: 'Применить', exact: true }).click()

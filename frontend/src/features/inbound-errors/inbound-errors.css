@@ -1,0 +1,184 @@
+/* Общие стили реестра и карточки (task-list__, task-card__, task-block__,
+   task-history__) переиспользованы без изменений; классы блоков входящих
+   ошибок — ниже. */
+@import url('../initiator-tasks/initiator-tasks.css');
+
+.inbound-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid #b9c0cc;
+  background: #f4f4f5;
+  color: #3f3f46;
+}
+
+.inbound-badge--pending {
+  border-color: #3457d5;
+  background: #eef2ff;
+  color: #1d2f6f;
+}
+
+.inbound-badge--action {
+  border-color: #b45309;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.inbound-badge--failure {
+  border-color: #b3261e;
+  background: #fef2f2;
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.inbound-badge--closed {
+  border-color: #71717a;
+  background: #e4e4e7;
+  color: #3f3f46;
+}
+
+.inbound-list__badges {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 22rem;
+}
+
+.inbound-card__facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(10rem, max-content) 1fr;
+  gap: 0.35rem 1rem;
+}
+
+.inbound-card__facts dt {
+  color: #52525b;
+}
+
+.inbound-card__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inbound-card__notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #b45309;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.inbound-card__readonly {
+  margin: 0;
+  color: #52525b;
+  font-size: 0.9rem;
+}
+
+.inbound-journal__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.inbound-journal__item {
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.inbound-journal__item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inbound-journal__line {
+  margin: 0;
+  color: #3f3f46;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.inbound-actions__buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inbound-actions__buttons .task-list__button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.inbound-actions__note {
+  margin: 0;
+  color: #52525b;
+  font-size: 0.9rem;
+}
+
+.inbound-actions__success {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #15803d;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.9rem;
+}
+
+.inbound-actions__notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #b45309;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.9rem;
+}
+
+.inbound-actions__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-top: 1px solid #e4e4e7;
+  padding-top: 0.6rem;
+}
+
+.inbound-actions__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.inbound-actions__field textarea {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #b9c0cc;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.inbound-actions__field-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.85rem;
+}
+
+.inbound-actions__error {
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+.inbound-actions__error p {
+  margin: 0.15rem 0;
+}

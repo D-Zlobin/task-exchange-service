@@ -2,11 +2,12 @@ package com.secreate.backend.security;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,8 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Прямые запрещённые запросы каждой роли отклоняются 403 (ErrorResponse без
  * stack trace), разрешённые по матрице проходят авторизацию (статус не 401 и
  * не 403 — для ещё не реализованных endpoint это 404), анонимные — 401.
- * Проверяются также изоляция /management/api/ от внутренней сессии и
- * недоступность callback-пути внутренним ролям.
+ * Проверяются также изоляция /management/api/ от внутренней сессии,
+ * недоступность callback-пути внутренним ролям и завершающее правило
+ * матрицы: любой POST/PUT/PATCH/DELETE вне явно разрешённых endpoint
+ * запрещён всем ролям, поэтому руководитель read-only даже при появлении
+ * новых контроллеров.
  */
 class AccessMatrixTests extends SecurityTestBase {
 
@@ -30,6 +34,11 @@ class AccessMatrixTests extends SecurityTestBase {
         assertForbidden(get("/api/dashboard"), token);
         assertForbidden(get("/api/external-service/state"), token);
         assertForbidden(post("/api/integration/results"), token);
+        // Изменяющие методы вне разрешённого создания задания запрещены.
+        assertForbidden(put("/api/tasks/" + TASK_ID), token);
+        assertForbidden(patch("/api/tasks/" + TASK_ID), token);
+        assertForbidden(delete("/api/tasks/" + TASK_ID), token);
+        assertForbidden(post("/api/reports/executions"), token);
     }
 
     @Test
@@ -41,6 +50,11 @@ class AccessMatrixTests extends SecurityTestBase {
         assertForbidden(get("/api/tasks/" + TASK_ID + "/history"), token);
         assertForbidden(post("/api/tasks"), token);
         assertForbidden(get("/api/dashboard"), token);
+        // Изменяющие методы вне явно разрешённых операторских действий запрещены.
+        assertForbidden(put("/api/operator/tasks/" + TASK_ID), token);
+        assertForbidden(delete("/api/operator/inbound-errors/" + TASK_ID), token);
+        assertForbidden(patch("/api/operator/reconciliation/run"), token);
+        assertForbidden(put("/api/external-service/state"), token);
     }
 
     @Test
@@ -56,13 +70,49 @@ class AccessMatrixTests extends SecurityTestBase {
         assertForbidden(post("/api/operator/inbound-errors/" + TASK_ID + "/reprocess"), token);
         assertForbidden(post("/api/operator/inbound-errors/" + TASK_ID + "/resolve"), token);
         assertForbidden(post("/api/integration/results"), token);
+        // Любой изменяющий метод вне logout запрещён, даже на ещё не
+        // существующих endpoint и на путях чтения руководителя.
+        assertForbidden(put("/api/tasks/" + TASK_ID), token);
+        assertForbidden(patch("/api/me"), token);
+        assertForbidden(delete("/api/tasks/" + TASK_ID), token);
+        assertForbidden(post("/api/dashboard"), token);
+        assertForbidden(put("/api/dashboard"), token);
+        assertForbidden(delete("/api/external-service/tasks"), token);
+        assertForbidden(put("/api/operator/reconciliation/run"), token);
+        assertForbidden(post("/api/reports/executions"), token);
 
         // Разрешённые GET из контракта и logout не блокируются матрицей.
         assertPassesAuthorization(get("/api/dashboard"), token);
         assertPassesAuthorization(get("/api/tasks"), token);
+        assertPassesAuthorization(get("/api/tasks/" + TASK_ID), token);
+        assertPassesAuthorization(get("/api/tasks/" + TASK_ID + "/history"), token);
+        assertPassesAuthorization(get("/api/reports/executions"), token);
+        assertPassesAuthorization(get("/api/reports/executions.csv"), token);
         assertPassesAuthorization(get("/api/operator/reconciliation/runs"), token);
         assertPassesAuthorization(get("/api/operator/inbound-errors"), token);
+        assertPassesAuthorization(get("/api/operator/inbound-errors/" + TASK_ID), token);
+        assertPassesAuthorization(get("/api/external-service/state"), token);
+        assertPassesAuthorization(get("/api/external-service/tasks"), token);
+        assertPassesAuthorization(get("/api/external-service/tasks/" + TASK_ID), token);
+        assertPassesAuthorization(get("/api/external-service/operations"), token);
+        assertPassesAuthorization(get("/api/external-service/executions"), token);
+        assertPassesAuthorization(get("/api/external-service/results"), token);
+        assertPassesAuthorization(get("/api/external-service/audit"), token);
         assertPassesAuthorization(post("/api/auth/logout"), token);
+    }
+
+    @Test
+    void allowedModifyingEndpointsPassAuthorization() throws Exception {
+        String initiator = login("initiator", "initiator-password");
+        String operator = login("operator", "operator-password");
+
+        // Создание задания и операторские действия проходят матрицу.
+        assertPassesAuthorization(post("/api/tasks"), initiator);
+        assertPassesAuthorization(post("/api/operator/tasks/" + TASK_ID + "/retry"), operator);
+        assertPassesAuthorization(post("/api/operator/tasks/" + TASK_ID + "/manual-close"), operator);
+        assertPassesAuthorization(post("/api/operator/reconciliation/run"), operator);
+        assertPassesAuthorization(post("/api/operator/inbound-errors/" + TASK_ID + "/reprocess"), operator);
+        assertPassesAuthorization(post("/api/operator/inbound-errors/" + TASK_ID + "/resolve"), operator);
     }
 
     @Test
@@ -72,7 +122,6 @@ class AccessMatrixTests extends SecurityTestBase {
 
         assertPassesAuthorization(get("/api/tasks/" + TASK_ID), initiator);
         assertPassesAuthorization(get("/api/tasks/" + TASK_ID + "/history"), initiator);
-        assertPassesAuthorization(post("/api/tasks"), initiator);
         assertPassesAuthorization(get("/api/operator/tasks"), operator);
         assertPassesAuthorization(get("/api/operator/tasks/" + TASK_ID + "/operations"), operator);
         assertPassesAuthorization(get("/api/external-service/tasks"), operator);

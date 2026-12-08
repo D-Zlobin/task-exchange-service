@@ -1,5 +1,6 @@
 package com.secreate.emulator.callback;
 
+import com.secreate.emulator.management.audit.ExternalAuditJournal;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,8 @@ import java.util.UUID;
  * в delivery_attempt; delivery_status результата обновляется только после
  * успешного HTTP-ответа. Автоматическая доставка повторно проверяет, что
  * результат всё ещё подлежит автодоставке (не занят ручным release), а при
- * успехе дублирует факт в external_audit (RESULT_DELIVERED, actor SYSTEM).
+ * успехе дублирует факт во внешнем аудите через единый журнал
+ * (RESULT_DELIVERED, actor SYSTEM, ссылки на результат и команду).
  * Ручные попытки (release владельца) не пишут RESULT_DELIVERED: авторство
  * ручной доставки фиксируется записью RESULTS_RELEASED при создании команды.
  */
@@ -56,10 +58,13 @@ public class CallbackDeliveryExecutor {
 
     private final JdbcTemplate jdbcTemplate;
     private final MainBackendCallbackClient callbackClient;
+    private final ExternalAuditJournal auditJournal;
 
-    public CallbackDeliveryExecutor(JdbcTemplate jdbcTemplate, MainBackendCallbackClient callbackClient) {
+    public CallbackDeliveryExecutor(JdbcTemplate jdbcTemplate, MainBackendCallbackClient callbackClient,
+                                    ExternalAuditJournal auditJournal) {
         this.jdbcTemplate = jdbcTemplate;
         this.callbackClient = callbackClient;
+        this.auditJournal = auditJournal;
     }
 
     /**
@@ -96,7 +101,7 @@ public class CallbackDeliveryExecutor {
         if (httpResult.success()) {
             markDelivered(snapshot.seq());
             if (automatic) {
-                recordAutomaticDeliveryAudit(snapshot.seq(), presetAtCommand);
+                auditJournal.recordResultDelivered(snapshot.seq(), commandId, presetAtCommand);
             }
             return AttemptOutcome.successAt(httpResult.finishedAt());
         }
@@ -147,20 +152,6 @@ public class CallbackDeliveryExecutor {
 
     private void markDelivered(long seq) {
         jdbcTemplate.update("UPDATE result SET delivery_status = 'DELIVERED' WHERE seq = ? AND delivery_status <> 'DELIVERED'", seq);
-    }
-
-    /**
-     * Аудит автоматической доставки: actor SYSTEM (CHECK внешнего аудита
-     * допускает для него только RESULT_DELIVERED и не даёт ссылок на результат
-     * или команду, поэтому связь фиксируется в details).
-     */
-    private void recordAutomaticDeliveryAudit(long resultSeq, String presetAtCommand) {
-        jdbcTemplate.update("""
-                        INSERT INTO external_audit (occurred_at, action, actor_kind, actor_owner_account_id,
-                                                    preset_at_action, result_seq, delivery_command_id, details)
-                        VALUES (now(), 'RESULT_DELIVERED', 'SYSTEM', NULL, ?, NULL, NULL,
-                                jsonb_build_object('resultSeq', ?))
-                        """, presetAtCommand, resultSeq);
     }
 
     static String toOrderedIdsJson(List<UUID> orderedResultIds) {

@@ -285,17 +285,30 @@ describe('initiator-tasks: карточка собственного задан�
     expect(historyUrls(fetchMock)).toHaveLength(2)
   })
 
-  it.each(['OPERATOR', 'MANAGER'] as const)(
-    '%s на /tasks/:id видит честную заглушку без запроса карточки инициатора',
-    async (role) => {
-      const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS[role]))
+  it('OPERATOR на /tasks/:id видит честную заглушку без запроса карточки инициатора', async () => {
+    const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
 
-      renderAppAt(`/tasks/${TASK_ID_1}`)
+    renderAppAt(`/tasks/${TASK_ID_1}`)
 
-      expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
-      expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
-      expect(screen.queryByText('Приём ещё не подтверждён')).not.toBeInTheDocument()
-      expect(listRequestUrls(fetchMock)).toHaveLength(0)
-    },
-  )
+    expect(await screen.findByRole('heading', { name: 'Карточка задания' })).toBeInTheDocument()
+    expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+    expect(screen.queryByText('Приём ещё не подтверждён')).not.toBeInTheDocument()
+    expect(listRequestUrls(fetchMock)).toHaveLength(0)
+  })
+
+  it('MANAGER на /tasks/:id получает общую карточку без действий инициатора', async () => {
+    stubFetchRoutes(
+      meAuthenticated(DEMO_USERS.MANAGER),
+      taskDetailsRoute(TASK_ID_1),
+      taskHistoryRoute(TASK_ID_1),
+    )
+
+    renderAppAt(`/tasks/${TASK_ID_1}`)
+
+    expect(await screen.findByRole('heading', { name: 'Выгрузка реестра' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Создать исправленную копию' }),
+    ).not.toBeInTheDocument()
+  })
 })

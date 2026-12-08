@@ -325,17 +325,26 @@ describe('initiator-tasks: список собственных заданий', 
     expect(listUrls(fetchMock)).toHaveLength(3)
   })
 
-  it.each(['OPERATOR', 'MANAGER'] as const)(
-    '%s на /tasks видит честную заглушку без запроса реестра инициатора',
-    async (role) => {
-      const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS[role]))
+  it('OPERATOR на /tasks видит честную заглушку без запроса реестра инициатора', async () => {
+    const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS.OPERATOR))
 
-      renderAppAt('/tasks')
+    renderAppAt('/tasks')
 
-      expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
-      expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
-      expect(screen.queryByLabelText('Поиск по названию и описанию')).not.toBeInTheDocument()
-      expect(listUrls(fetchMock)).toHaveLength(0)
-    },
-  )
+    expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+    expect(screen.getByText('Placeholder / Заглушка')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Поиск по названию и описанию')).not.toBeInTheDocument()
+    expect(listUrls(fetchMock)).toHaveLength(0)
+  })
+
+  it('MANAGER на /tasks получает общий реестр, а не экран инициатора', async () => {
+    const fetchMock = stubFetchRoutes(meAuthenticated(DEMO_USERS.MANAGER), taskListRoute())
+
+    renderAppAt('/tasks')
+
+    expect(await screen.findByRole('heading', { name: 'Реестр заданий' })).toBeInTheDocument()
+    expect(screen.queryByText('Placeholder / Заглушка')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Новое задание' })).not.toBeInTheDocument()
+    await waitFor(() => expect(listUrls(fetchMock)).toHaveLength(1))
+    expect(searchParamOf(listUrls(fetchMock)[0], 'scope')).toBe('all')
+  })
 })
