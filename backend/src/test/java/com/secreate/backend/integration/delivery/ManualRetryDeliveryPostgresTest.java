@@ -26,6 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
 
     private static final Instant T0 = Instant.parse("2026-12-08T14:00:00Z");
+    /**
+     * Момент создания фикстурных заданий: фиксированная константа раньше T0,
+     * чтобы accepted_at из управляемых часов не оказывался раньше created_at
+     * независимо от реального времени запуска (tasks_accepted_after_created_check).
+     */
+    private static final OffsetDateTime CREATED_AT = OffsetDateTime.parse("2026-12-08T13:55:00Z");
 
     private record OperationTriggerRow(String trigger, UUID operatorId, int attemptNo,
                                        UUID operationId, UUID correlationId) {
@@ -70,7 +76,7 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             UUID initiatorId = insertInitiator(jdbc, "initiator-mr-" + UUID.randomUUID());
             String operatorLogin = insertOperator(jdbc);
             UUID operatorId = operatorId(jdbc, operatorLogin);
-            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Ручной повтор", "Описание", OffsetDateTime.now());
+            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Ручной повтор", "Описание", CREATED_AT);
             TestClock clock = new TestClock(T0);
 
             actionService(data, clock, fake.baseUrl()).retry(operatorLogin, taskId, "delivery-retry-1");
@@ -104,7 +110,7 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             JdbcTemplate jdbc = jdbc(data);
             UUID initiatorId = insertInitiator(jdbc, "initiator-ar-" + UUID.randomUUID());
             String operatorLogin = insertOperator(jdbc);
-            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Временный сбой", "Описание", OffsetDateTime.now());
+            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Временный сбой", "Описание", CREATED_AT);
             TestClock clock = new TestClock(T0);
 
             actionService(data, clock, fake.baseUrl()).retry(operatorLogin, taskId, "delivery-retry-2");
@@ -135,7 +141,7 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             DataSource data = dataSource();
             JdbcTemplate jdbc = jdbc(data);
             UUID initiatorId = insertInitiator(jdbc, "initiator-sr-" + UUID.randomUUID());
-            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Обычная отправка", "Описание", OffsetDateTime.now());
+            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Обычная отправка", "Описание", CREATED_AT);
 
             int processed = processor(data, fake.baseUrl(), new TestClock(T0), 25).processDue();
 
@@ -155,8 +161,8 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             UUID initiatorId = insertInitiator(jdbc, "initiator-nc-" + UUID.randomUUID());
             String operatorLogin = insertOperator(jdbc);
             UUID retryThenClose = insertTaskWithQueue(jdbc, initiatorId, "Retry и close", "Описание",
-                    OffsetDateTime.now());
-            UUID closeOnly = insertTaskWithQueue(jdbc, initiatorId, "Только close", "Описание", OffsetDateTime.now());
+                    CREATED_AT);
+            UUID closeOnly = insertTaskWithQueue(jdbc, initiatorId, "Только close", "Описание", CREATED_AT);
             TestClock clock = new TestClock(T0);
             OperatorTaskActionService actions = actionService(data, clock, fake.baseUrl());
 
@@ -184,7 +190,7 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             JdbcTemplate jdbc = jdbc(data);
             UUID initiatorId = insertInitiator(jdbc, "initiator-rs-" + UUID.randomUUID());
             String operatorLogin = insertOperator(jdbc);
-            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Закрыто навсегда", "Описание", OffsetDateTime.now());
+            UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Закрыто навсегда", "Описание", CREATED_AT);
             TestClock clock = new TestClock(T0);
             actionService(data, clock, fake.baseUrl()).manualClose(operatorLogin, taskId, "delivery-close-3", "Финально");
 
@@ -206,7 +212,7 @@ class ManualRetryDeliveryPostgresTest extends DeliveryTestDatabase {
             UUID initiatorId = insertInitiator(jdbc, "initiator-dr-" + UUID.randomUUID());
             String operatorLogin = insertOperator(jdbc);
             UUID taskId = insertTaskWithQueue(jdbc, initiatorId, "Два намеренных retry", "Описание",
-                    OffsetDateTime.now());
+                    CREATED_AT);
             OperatorTaskActionService actions = actionService(data, new TestClock(T0), fake.baseUrl());
 
             actions.retry(operatorLogin, taskId, "delivery-retry-4a");

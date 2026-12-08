@@ -3,8 +3,9 @@ import { OperatorTaskList } from '../features/operator-tasks/OperatorTaskList'
 /**
  * Очередь проблем оператора: задания в состоянии «Требует действия» с
  * различимыми признаками временной и постоянной ошибки (GET
- * /api/operator/tasks?exchangeState=ACTION_REQUIRED). Маршрут подключит
- * координатор после появления реального read API (WP-03-11).
+ * /api/operator/tasks?exchangeState=ACTION_REQUIRED). Маршрут
+ * /operator/tasks/problem-queue подключён в App.tsx (WP-03-12) и доступен
+ * только роли OPERATOR.
  */
 export function OperatorProblemQueuePage() {
   return (

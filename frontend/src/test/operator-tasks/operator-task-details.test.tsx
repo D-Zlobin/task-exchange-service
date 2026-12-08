@@ -96,9 +96,9 @@ describe('operator-tasks: техническая карточка задания
     expect(within(exchangeBlock).getByText('Не запланирована')).toBeInTheDocument()
     expect(within(exchangeBlock).getByText('Нет')).toBeInTheDocument()
 
-    // Ручные действия retry/close появятся в WP-03-12
-    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Считать выполненным' })).not.toBeInTheDocument()
+    // Ручные действия доступны до ручного закрытия и актуального успеха
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Считать выполненным' })).toBeEnabled()
   })
 
   it('показывает класс и текст последней ошибки, число отправок и следующую попытку', async () => {

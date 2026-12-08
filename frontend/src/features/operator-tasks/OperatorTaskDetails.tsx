@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorState } from '../../components/ErrorState'
 import { LoadingState } from '../../components/LoadingState'
@@ -7,6 +8,7 @@ import { fetchOperatorTaskDetails, type OperatorTaskDetails as OperatorTaskDetai
 import { ERROR_CLASS_LABELS } from './labels'
 import { ActualOutcomeBadge, ExchangeStateBadge } from './badges'
 import { OPERATOR_TASK_DETAILS_PATH } from './paths'
+import { OperatorTaskActions } from './OperatorTaskActions'
 import { OperatorOperationsSection } from './OperatorOperationsSection'
 import { OperatorResultsSection } from './OperatorResultsSection'
 import './operator-tasks.css'
@@ -89,13 +91,17 @@ function ExchangeStateBlock({ task }: { task: OperatorTaskDetailsData }) {
  * Техническая карточка задания оператора. Состояния обмена и фактического
  * исполнения раздельны; журналы операций и результатов читаются реальными
  * запросами, ошибка чтения не подменяется пустым журналом. Ручные действия
- * retry/close реализуются отдельно (WP-03-12).
+ * retry/close (WP-03-12) работают по серверной матрице разрешений; после
+ * каждого определённого ответа сервера карточка и журналы перечитываются.
  */
 export function OperatorTaskDetails({ businessTaskId }: { businessTaskId: string }) {
   const details = useApiQuery({
     queryFn: () => fetchOperatorTaskDetails(businessTaskId),
     pollingIntervalMs: DEFAULT_POLLING_INTERVAL_MS,
   })
+  // Смена токена перечитывает журналы карточки после действия оператора:
+  // источником истины остаётся сервер, а не тело ответа на действие.
+  const [refreshToken, setRefreshToken] = useState(0)
 
   if (details.status === 'loading') {
     return <LoadingState label="Загрузка задания…" />
@@ -107,6 +113,10 @@ export function OperatorTaskDetails({ businessTaskId }: { businessTaskId: string
   }
 
   const task = details.data!
+  const handleActionCompleted = () => {
+    details.refetch()
+    setRefreshToken((token) => token + 1)
+  }
   return (
     <article className="task-card" aria-label="Техническая карточка задания">
       <header className="task-card__header">
@@ -117,8 +127,9 @@ export function OperatorTaskDetails({ businessTaskId }: { businessTaskId: string
         <BusinessFieldsBlock task={task} />
         <ExchangeStateBlock task={task} />
       </div>
-      <OperatorOperationsSection businessTaskId={businessTaskId} />
-      <OperatorResultsSection businessTaskId={businessTaskId} />
+      <OperatorTaskActions task={task} onCompleted={handleActionCompleted} />
+      <OperatorOperationsSection businessTaskId={businessTaskId} refreshToken={refreshToken} />
+      <OperatorResultsSection businessTaskId={businessTaskId} refreshToken={refreshToken} />
     </article>
   )
 }

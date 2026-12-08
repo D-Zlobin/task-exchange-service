@@ -5,9 +5,10 @@ import { InitiatorTaskDetails } from '../features/initiator-tasks/InitiatorTaskD
 
 /**
  * /tasks/:businessTaskId для инициатора — карточка собственного задания с
- * историей. Оператор и руководитель пока получают честную заглушку без
- * запроса карточки: их представления появятся позже, данные инициатора
- * не раскрываются.
+ * историей. Оператор и руководитель получают честную заглушку без запроса
+ * карточки: техническая карточка оператора работает по адресу
+ * /operator/tasks/:businessTaskId, общая карточка руководителя появится позже;
+ * данные инициатора не раскрываются.
  */
 export function InitiatorTaskDetailsPage() {
   const { businessTaskId } = useParams<{ businessTaskId: string }>()
@@ -17,7 +18,7 @@ export function InitiatorTaskDetailsPage() {
     return (
       <PlaceholderPage
         title="Карточка задания"
-        description="Техническая карточка задания оператора (GET /api/operator/tasks/{id}) и общая карточка руководителя появятся позже. Карточка инициатора чужим ролям не показывается."
+        description="Техническая карточка задания оператора доступна по адресу /operator/tasks/{id}; общая карточка руководителя появится позже. Карточка инициатора чужим ролям не показывается."
       />
     )
   }

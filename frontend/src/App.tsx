@@ -10,11 +10,15 @@ import { InitiatorTaskDetailsPage } from './pages/InitiatorTaskDetailsPage'
 import { InitiatorTaskNewPage } from './pages/InitiatorTaskNewPage'
 import { InitiatorTasksPage } from './pages/InitiatorTasksPage'
 import { LoginPage } from './pages/LoginPage'
+import { OperatorProblemQueuePage } from './pages/OperatorProblemQueuePage'
+import { OperatorTaskDetailsPage } from './pages/OperatorTaskDetailsPage'
+import { OperatorTasksPage } from './pages/OperatorTasksPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import './app.css'
 
 const EXTERNAL_SERVICE_ROOT = '/external-service'
 const OPERATOR_AND_MANAGER = ['OPERATOR', 'MANAGER'] as const
+const OPERATOR_ONLY = ['OPERATOR'] as const
 const INITIATOR_ONLY = ['INITIATOR'] as const
 
 function InboundErrorsPlaceholder() {
@@ -48,6 +52,30 @@ export function AppRoutes() {
           element={
             <RequireRole roles={INITIATOR_ONLY}>
               <InitiatorTaskNewPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/operator/tasks"
+          element={
+            <RequireRole roles={OPERATOR_ONLY}>
+              <OperatorTasksPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/operator/tasks/problem-queue"
+          element={
+            <RequireRole roles={OPERATOR_ONLY}>
+              <OperatorProblemQueuePage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/operator/tasks/:businessTaskId"
+          element={
+            <RequireRole roles={OPERATOR_ONLY}>
+              <OperatorTaskDetailsPage />
             </RequireRole>
           }
         />

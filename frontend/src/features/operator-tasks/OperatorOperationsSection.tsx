@@ -123,14 +123,21 @@ function OperationsPageView({
  * Журнал операций доставки технической карточки: новый `operation_id` на
  * каждую отправку, correlation ID, запрос/ответ по раскрытию и длительность.
  * Ошибка чтения показывается явно и не подменяется пустым журналом.
+ * `refreshToken` перечитывает текущую страницу после действия оператора.
  */
-export function OperatorOperationsSection({ businessTaskId }: { businessTaskId: string }) {
+export function OperatorOperationsSection({
+  businessTaskId,
+  refreshToken = 0,
+}: {
+  businessTaskId: string
+  refreshToken?: number
+}) {
   const [page, setPage] = useState(0)
   return (
     <section className="task-history" aria-label="Операции доставки">
       <h2>Операции доставки</h2>
       <OperationsPageView
-        key={page}
+        key={`${page}:${refreshToken}`}
         businessTaskId={businessTaskId}
         page={page}
         onPageChange={setPage}

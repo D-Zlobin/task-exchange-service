@@ -105,6 +105,11 @@ export interface ApiGetOptions {
   query?: QueryParams
 }
 
+export interface ApiPostOptions extends ApiGetOptions {
+  /** Дополнительные заголовки запроса, например Idempotency-Key изменяющего действия. */
+  headers?: Record<string, string>
+}
+
 function buildUrl(path: string, options?: ApiGetOptions): string {
   if (path !== API_ROOT && !path.startsWith(`${API_ROOT}/`)) {
     throw new Error(`Клиент обслуживает только пути ${API_ROOT}/: ${path}`)
@@ -169,14 +174,14 @@ export async function apiGet<P extends keyof paths>(path: P, options?: ApiGetOpt
 export async function apiPostJson<P extends PostPaths>(
   path: P,
   body: PostRequestBody<P>,
-  options?: ApiGetOptions,
+  options?: ApiPostOptions,
 ): Promise<PostOkBody<P>> {
   const url = buildUrl(path, options)
   let response: Response
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...options?.headers },
       credentials: 'same-origin',
       body: body === undefined ? undefined : JSON.stringify(body),
     })

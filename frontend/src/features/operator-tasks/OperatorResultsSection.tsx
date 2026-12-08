@@ -145,14 +145,21 @@ function ResultsPageView({
  * Хронология входящих результатов технической карточки строго в порядке
  * получения от сервера, включая дубли и записи с более ранним `occurredAt`.
  * Ошибка чтения показывается явно и не подменяется пустым журналом.
+ * `refreshToken` перечитывает текущую страницу после действия оператора.
  */
-export function OperatorResultsSection({ businessTaskId }: { businessTaskId: string }) {
+export function OperatorResultsSection({
+  businessTaskId,
+  refreshToken = 0,
+}: {
+  businessTaskId: string
+  refreshToken?: number
+}) {
   const [page, setPage] = useState(0)
   return (
     <section className="task-history" aria-label="Хронология результатов">
       <h2>Хронология результатов</h2>
       <ResultsPageView
-        key={page}
+        key={`${page}:${refreshToken}`}
         businessTaskId={businessTaskId}
         page={page}
         onPageChange={setPage}

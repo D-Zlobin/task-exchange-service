@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import { jsonResponse } from '../fetch-mock'
-import type { FetchRoute } from '../auth-helpers'
+import { methodUrl, type FetchRoute } from '../auth-helpers'
 
 export const OPERATOR = { login: 'operator', displayName: 'Демо Оператор', role: 'OPERATOR' as const }
 
@@ -167,6 +167,75 @@ export function operatorTaskResultsRoute(
     jsonResponse(inboundResultPage()),
 ): FetchRoute {
   return { match: getPathWithQuery(`/api/operator/tasks/${id}/results`), respond }
+}
+
+/** POST /api/operator/tasks/{id}/retry со свободным обработчиком ответа. */
+export function operatorTaskRetryRoute(
+  id: string,
+  respond: (url: string, init?: RequestInit) => Response | Promise<Response> = () =>
+    jsonResponse(operatorTaskDetails()),
+): FetchRoute {
+  return { match: methodUrl('POST', `/api/operator/tasks/${id}/retry`), respond }
+}
+
+/** POST /api/operator/tasks/{id}/manual-close со свободным обработчиком ответа. */
+export function operatorTaskManualCloseRoute(
+  id: string,
+  respond: (url: string, init?: RequestInit) => Response | Promise<Response> = () =>
+    jsonResponse(operatorTaskDetails({ exchangeState: 'MANUALLY_CLOSED' })),
+): FetchRoute {
+  return { match: methodUrl('POST', `/api/operator/tasks/${id}/manual-close`), respond }
+}
+
+/** Контрактная ошибка действия оператора (400/401/403/404/409/5xx). */
+export function operatorActionError(status: number, code: string, message: string, path: string) {
+  return jsonResponse(
+    {
+      timestamp: '2026-12-08T10:00:00Z',
+      status,
+      code,
+      message,
+      path,
+    },
+    status,
+  )
+}
+
+export interface OperatorActionRequest {
+  key: string | null
+  body: Record<string, unknown> | null
+}
+
+/** Заголовки Idempotency-Key и тела POST-запросов действия (retry|manual-close). */
+export function operatorActionRequests(
+  fetchMock: ReturnType<typeof vi.fn>,
+  action: 'retry' | 'manual-close',
+): OperatorActionRequest[] {
+  return fetchMock.mock.calls
+    .filter((call) => {
+      const init = call[1] as RequestInit | undefined
+      return (init?.method ?? 'GET') === 'POST' && String(call[0]).endsWith(`/${action}`)
+    })
+    .map((call) => {
+      const init = call[1] as RequestInit
+      const headers = init.headers as Record<string, string>
+      return {
+        key: headers['Idempotency-Key'] ?? null,
+        body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null,
+      }
+    })
+}
+
+/** Детерминированная последовательность UUID для ключей идемпотентности. */
+export function stubRandomUUID(values: string[]) {
+  let index = 0
+  vi.stubGlobal('crypto', {
+    randomUUID: vi.fn(() => {
+      const value = values[index] ?? values[values.length - 1] ?? '00000000-0000-4000-8000-000000000000'
+      index += 1
+      return value
+    }),
+  })
 }
 
 /** Все GET-запросы технического реестра оператора. */

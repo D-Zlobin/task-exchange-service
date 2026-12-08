@@ -5,8 +5,9 @@ import { OperatorTaskDetails } from '../features/operator-tasks/OperatorTaskDeta
 /**
  * Техническая карточка задания оператора (GET /api/operator/tasks/{id}):
  * бизнес-поля только для чтения, состояния обмена и фактического исполнения,
- * число отправок, следующая попытка, журнал операций и хронология результатов.
- * Маршрут подключит координатор после появления реального read API (WP-03-11).
+ * число отправок, следующая попытка, журнал операций и хронология результатов,
+ * ручные действия retry/close (WP-03-12). Маршрут /operator/tasks/:businessTaskId
+ * подключён в App.tsx и доступен только роли OPERATOR.
  */
 export function OperatorTaskDetailsPage() {
   const { businessTaskId } = useParams<{ businessTaskId: string }>()
