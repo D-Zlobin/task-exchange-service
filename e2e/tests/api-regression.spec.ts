@@ -8,6 +8,7 @@ import {
   queryScalar,
   removeHistoryInsertBlockTrigger,
 } from './support/db'
+import { setScenario } from './support/delivery'
 import {
   BACKEND_URL,
   EMULATOR_URL,
@@ -50,7 +51,8 @@ import {
  *
  * Повторный запуск не требует ручной очистки: все названия, ключи и UUID
  * уникальны для прогона; временный триггер БД снимается в finally и
- * дополнительно очищается в beforeAll/afterAll.
+ * дополнительно очищается в beforeAll/afterAll. Глобальный пресет эмулятора
+ * восстанавливается в NORMAL, чтобы прерванный сбойный прогон не влиял на П15.
  */
 
 const RUN = randomUUID().slice(0, 8)
@@ -65,6 +67,12 @@ test.beforeAll(async () => {
   await waitHealthy(SERVICES_NEEDED)
   // Очистка возможных остатков прерванного прогона — до любых проверок.
   await removeHistoryInsertBlockTrigger()
+  const owner = await loginOwnerContext()
+  try {
+    await setScenario(owner, 'NORMAL')
+  } finally {
+    await owner.dispose()
+  }
 })
 
 test.afterAll(async () => {
@@ -791,12 +799,21 @@ test('11. Восемь параллельных операций одного bu
   expect(
     await queryScalar(
       'emulator-db',
-      `SELECT r.source || ' ' || r.outcome || ' ' || r.delivery_mode || ' ' || r.delivery_status
+      `SELECT r.source || ' ' || r.outcome || ' ' || r.delivery_mode
        FROM result r JOIN external_task t ON t.id = r.task_id
        WHERE t.business_task_id = ${sqlLiteral(externalBusinessTaskId)}`,
     ),
-    'результат первичный, успешный, ожидает доставки',
-  ).toBe('EXECUTION SUCCESS AUTOMATIC PENDING')
+    'результат первичный, успешный и предназначен для автоматической доставки',
+  ).toBe('EXECUTION SUCCESS AUTOMATIC')
+  expect(
+    await queryScalar(
+      'emulator-db',
+      `SELECT r.delivery_status
+       FROM result r JOIN external_task t ON t.id = r.task_id
+       WHERE t.business_task_id = ${sqlLiteral(externalBusinessTaskId)}`,
+    ),
+    'callback может законно завершиться до проверки сохранённого результата',
+  ).toMatch(/^(PENDING|DELIVERED)$/)
   expect(
     await queryScalar(
       'emulator-db',
