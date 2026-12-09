@@ -204,7 +204,7 @@ describe('operator-tasks: техническая карточка задания
     expect(searchParamOf(operationUrls(fetchMock)[0], 'size')).toBe('20')
 
     const view = within(section)
-    expect(view.getByText(`operation_id: ${OPERATION_ID_1}`)).toBeInTheDocument()
+    expect(await view.findByText(`operation_id: ${OPERATION_ID_1}`)).toBeInTheDocument()
     expect(view.getByText(`operation_id: ${OPERATION_ID_2}`)).toBeInTheDocument()
     expect(view.getByText(/correlation ID: 44444444-2222-4333-8444-555555555551/)).toBeInTheDocument()
     expect(view.getByText(/correlation ID: 44444444-2222-4333-8444-555555555552/)).toBeInTheDocument()
@@ -274,7 +274,7 @@ describe('operator-tasks: техническая карточка задания
     expect(resultUrls(fetchMock)).toHaveLength(1)
     expect(searchParamOf(resultUrls(fetchMock)[0], 'page')).toBe('0')
 
-    const items = within(section).getByRole('list', { name: 'Результаты в порядке получения' })
+    const items = await within(section).findByRole('list', { name: 'Результаты в порядке получения' })
     const entries = within(items).getAllByRole('listitem')
     expect(entries).toHaveLength(3)
 

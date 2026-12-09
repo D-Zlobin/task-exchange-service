@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Playwright E2E Secreate (WP-01-11 + WP-02-13 + WP-03-14/15): реальный docker compose
+# Playwright E2E Secreate (WP-01-11 + WP-02-13 + WP-03-14/15 + WP-04-15…17):
+# реальный docker compose
 # -p secreate и последовательный прогон в Chromium: инфраструктурный smoke
 # (health, deep-link, restart, независимость консоли) и пользовательские сценарии
 # внутренних ролей, восстанавливаемого черновика, идемпотентного повтора и

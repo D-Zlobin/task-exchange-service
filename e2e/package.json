@@ -2,7 +2,7 @@
   "name": "secreate-e2e",
   "version": "0.1.0",
   "private": true,
-  "description": "Playwright E2E Secreate на реальном Docker Compose: инфраструктурный smoke, роли и идемпотентность, сбои доставки и восстановление, сквозные UI-сценарии результатов и ручных действий (WP-01-11, WP-02-13, WP-03-14/15).",
+  "description": "Playwright E2E Secreate на реальном Docker Compose: инфраструктурный smoke, роли и идемпотентность, сбои доставки и восстановление, сквозные UI-сценарии результатов, входящие ошибки, отчёты и полный путь четырёх ролей (WP-01-11, WP-02-13, WP-03-14/15, WP-04-15…17).",
   "scripts": {
     "test": "playwright test",
     "typecheck": "tsc --noEmit"

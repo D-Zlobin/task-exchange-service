@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Два независимых Compose-контура по 20 E2E-тестов. Внутри каждого контура
+# Четыре независимых Compose-контура для 70 E2E-тестов. Внутри каждого контура
 # сценарии последовательны: они управляют своими сервисами, пресетом и томами.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 E2E_DIR="$ROOT/e2e"
 RESULTS_ROOT="$E2E_DIR/test-results/parallel"
-PROJECTS=(secreate-a secreate-b)
+PROJECTS=(secreate-a secreate-b secreate-c secreate-d)
 PIDS=()
 
 log() { printf '[e2e-parallel] %s\n' "$*"; }
@@ -64,23 +64,37 @@ run_group secreate-b 28080 28081 28000 25432 25433 \
   tests/infrastructure.spec.ts tests/delivery-resilience.spec.ts tests/delivery-ui.spec.ts &
 PIDS+=("$!")
 
-RC_A=0
-RC_B=0
+log "запуск secreate-c: входящие ошибки и матрица ролей (17 тестов)"
+run_group secreate-c 38080 38081 38000 35432 35433 \
+  tests/security &
+PIDS+=("$!")
+
+log "запуск secreate-d: исправленные результаты и полный путь ролей (13 тестов)"
+run_group secreate-d 48080 48081 48000 45432 45433 \
+  tests/integration tests/full-journey &
+PIDS+=("$!")
+
+RCS=(0 0 0 0)
 set +e
-wait "${PIDS[0]}" || RC_A=$?
-wait "${PIDS[1]}" || RC_B=$?
+for index in "${!PIDS[@]}"; do
+  wait "${PIDS[$index]}" || RCS[$index]=$?
+done
 set -e
 
 for project in "${PROJECTS[@]}"; do
   log "результаты $project: $RESULTS_ROOT/$project"
 done
 
-if [[ "$RC_A" -ne 0 || "$RC_B" -ne 0 ]]; then
-  for project in "${PROJECTS[@]}"; do
+for index in "${!PROJECTS[@]}"; do
+  if [[ "${RCS[$index]}" -ne 0 ]]; then
+    project="${PROJECTS[$index]}"
     log "последние строки $project/run.log"
     tail -n 80 "$RESULTS_ROOT/$project/run.log" >&2 || true
-  done
-  exit 1
-fi
+  fi
+done
 
-log "обе группы завершены успешно: 40/40 тестов"
+for rc in "${RCS[@]}"; do
+  [[ "$rc" -eq 0 ]] || exit 1
+done
+
+log "все группы завершены успешно: 70/70 тестов"
