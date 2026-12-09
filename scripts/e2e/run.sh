@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Playwright E2E Secreate (WP-01-11 + WP-02-13 + WP-03-14/15 + WP-04-15…17):
+# Playwright E2E Secreate (WP-01-11 + WP-02-13 + WP-03-14/15 + WP-04-15…17 + WP-05-01…09):
 # реальный docker compose
 # -p secreate и последовательный прогон в Chromium: инфраструктурный smoke
 # (health, deep-link, restart, независимость консоли) и пользовательские сценарии
@@ -112,8 +112,11 @@ set +e
 FINAL_RC=$?
 set -e
 
-if [[ "$FINAL_RC" -ne 0 ]]; then
+if [[ "$FINAL_RC" -ne 0 || "${E2E_SAVE_DIAGNOSTICS:-0}" == 'always' ]]; then
   save_diagnostics
+fi
+
+if [[ "$FINAL_RC" -ne 0 ]]; then
   log "сценарии упали (rc=$FINAL_RC); диагностика сохранена в e2e/test-results/compose-diagnostics.log"
 fi
 

@@ -452,9 +452,9 @@ test('6. Восемь параллельных повторов одного к�
     )
     expect(
       queueState,
-      'одна очередь: ещё не отправлена либо ровно одна NORMAL-доставка уже принята',
-    ).toMatch(/^(?:PENDING_SEND 0|PENDING_RESULT 1)$/)
-    if (queueState === 'PENDING_RESULT 1') {
+      'одна очередь: ещё не отправлена либо ровно одна NORMAL-доставка уже принята или завершена',
+    ).toMatch(/^(?:PENDING_SEND 0|PENDING_RESULT 1|PROCESSING_COMPLETED 1)$/)
+    if (queueState !== 'PENDING_SEND 0') {
       expect(
         await queryCount(
           'main-db',
