@@ -1,0 +1,80 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ✓ src/test/operator-tasks/operator-task-details.test.tsx (15 tests) 280ms
+ ✓ src/test/operator-tasks/operator-task-list.test.tsx (16 tests) 368ms
+ ✓ src/test/reconciliation/reconciliation-page.test.tsx (17 tests) 427ms
+ ✓ src/test/inbound-errors/inbound-error-actions.test.tsx (16 tests) 458ms
+ ✓ src/test/operator-tasks/operator-task-actions.test.tsx (14 tests) 453ms
+ ✓ src/test/initiator-tasks/initiator-task-details.test.tsx (10 tests) 380ms
+ ✓ src/test/login-page.test.tsx (11 tests) 460ms
+ ✓ src/test/initiator-tasks/initiator-task-list.test.tsx (16 tests) 504ms
+ ✓ src/test/app-routing.test.tsx (28 tests) 583ms
+ ✓ src/test/manager-dashboard/manager-task-list.test.tsx (12 tests) 611ms
+ ✓ src/test/external-service/external-readonly.test.tsx (16 tests) 647ms
+ ✓ src/test/external-service/external-results.test.tsx (7 tests) 396ms
+ ✓ src/test/inbound-errors/inbound-error-list.test.tsx (12 tests) 470ms
+ ✓ src/test/reports/execution-report.test.tsx (14 tests) 428ms
+ ✓ src/test/manager-readonly/manager-reports.test.tsx (5 tests) 342ms
+ ✓ src/test/manager-dashboard/manager-task-details.test.tsx (8 tests) 443ms
+ ✓ src/test/external-service/external-operations.test.tsx (11 tests) 289ms
+ ✓ src/test/manager-readonly/manager-inbound-errors.test.tsx (4 tests) 320ms
+ ✓ src/test/reports/execution-report-csv.test.tsx (8 tests) 269ms
+ ✓ src/test/initiator-tasks/initiator-task-details-status-matrix.test.tsx (9 tests) 304ms
+ ✓ src/test/external-service/external-task-list.test.tsx (9 tests) 348ms
+ ✓ src/test/initiator-draft/initiator-draft-form.test.tsx (16 tests) 428ms
+ ✓ src/test/external-service/external-executions.test.tsx (7 tests) 299ms
+ ✓ src/test/manager-dashboard/manager-dashboard.test.tsx (11 tests) 306ms
+ ✓ src/test/manager-readonly/manager-reconciliation.test.tsx (3 tests) 331ms
+ ✓ src/test/manager-readonly/manager-external-journals.test.tsx (4 tests) 303ms
+ ✓ src/test/auth-session.test.tsx (4 tests) 250ms
+ ✓ src/test/operator-tasks/operator-routing.test.tsx (7 tests) 287ms
+ ✓ src/test/external-service/external-service-state.test.tsx (7 tests) 201ms
+ ✓ src/test/initiator-draft/initiator-task-new-page.test.tsx (6 tests) 360ms
+ ✓ src/test/inbound-errors/inbound-error-details.test.tsx (7 tests) 258ms
+ ✓ src/test/external-service/external-audit.test.tsx (8 tests) 412ms
+ ✓ src/test/external-service/external-task-details.test.tsx (7 tests) 312ms
+ ✓ src/test/operator-tasks/operator-problem-queue.test.tsx (5 tests) 214ms
+ ✓ src/test/regression/keyboard-forms.test.tsx (5 tests) 321ms
+ ✓ src/test/regression/app-shell-layout.test.tsx (3 tests) 325ms
+ ✓ src/test/use-api-query.test.tsx (4 tests) 125ms
+ ✓ src/test/regression/session-expiry.test.tsx (2 tests) 188ms
+ ✓ src/test/placeholder-page.test.tsx (1 test) 53ms
+ ✓ src/test/query-states.test.tsx (4 tests) 70ms
+ ✓ src/test/polling.test.tsx (2 tests) 31ms
+ ✓ src/test/datetime.test.ts (4 tests) 15ms
+ ✓ src/test/api-client.test.ts (10 tests) 11ms
+ ✓ src/test/initiator-draft/draft-storage.test.ts (5 tests) 5ms
+
+ Test Files  44 passed (44)
+      Tests  390 passed (390)
+   Start at  16:17:06
+   Duration  6.82s (transform 2.08s, setup 7.18s, collect 12.28s, tests 13.89s, environment 22.91s, prepare 4.87s)
+
+FULL_EXIT=0
+
+> secreate-frontend@0.0.0 types:check
+> node scripts/check-api-types.mjs
+
+✨ openapi-typescript 7.8.0
+🚀 /home/dzlobin/dev/test-assignments/Secreate/docs/contracts/main-api.openapi.yaml → /home/dzlobin/dev/test-assignments/Secreate/frontend/src/api/schema.d.ts.check [101.1ms]
+[types:check] Типы синхронизированы с контрактом.
+TYPES_EXIT=0
+
+> secreate-frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 146 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB │ gzip:  0.33 kB
+dist/assets/index-BmAGQJl0.css   18.84 kB │ gzip:  2.95 kB
+dist/assets/index-MqBtNoB0.js   331.61 kB │ gzip: 91.29 kB
+✓ built in 826ms
+BUILD_EXIT=0

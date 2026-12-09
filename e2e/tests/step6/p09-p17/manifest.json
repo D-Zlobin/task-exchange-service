@@ -1,0 +1,408 @@
+{
+  "group": "step6-p09-p17",
+  "package": "WP-06-07",
+  "version": 1,
+  "generatedFrom": "playwright test --list --reporter=json --config step6-p09-p17.config.ts",
+  "config": "e2e/step6-p09-p17.config.ts",
+  "runner": "scripts/e2e/step6/p09-p17-run.sh",
+  "compose": {
+    "project": "secreate-s6-b",
+    "backendPort": 58380,
+    "emulatorPort": 58381,
+    "frontendPort": 58300,
+    "mainDbPort": 55732,
+    "emulatorDbPort": 55733
+  },
+  "selection": {
+    "note": "Существующие тесты шага 5 без дублирования; test ID — исходные file+line+title Playwright.",
+    "grep": [
+      "П(?:09|1[0-7])",
+      "сопоставляют внешние result/audit ID с внутренней историей$"
+    ],
+    "files": [
+      "security/inbound-errors.spec.ts",
+      "step5/errors-reconciliation/errors-reconciliation.spec.ts",
+      "step5/duplicates/duplicates.spec.ts",
+      "step5/concurrency/p14-concurrency.spec.ts",
+      "step5/independence/p15-independence.spec.ts",
+      "step5/history-mapping/history-mapping.spec.ts",
+      "step5/ui-accessibility/ui-accessibility.spec.ts",
+      "delivery-ui.spec.ts",
+      "step5/role-outcomes/role-outcomes.spec.ts",
+      "integration/corrected-results-reports.spec.ts",
+      "delivery-resilience.spec.ts",
+      "full-journey/full-journey.spec.ts"
+    ]
+  },
+  "constraints": [
+    "П15 (остановка основного приложения) и П14 (гонки) выполняются в собственном последовательном окружении группы: workers=1, retries=0.",
+    "Группа не использует общий стек WP-06-06 и не редактирует матрицу шага 5.",
+    "П18 и полный П19 этой группой не заявляются."
+  ],
+  "expectedTestTotal": 32,
+  "tests": [
+    {
+      "id": "S06-WP06-07-01",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 118,
+        "title": "1. Повреждённые callback-сообщения: 400, sanitized payload без секретов, состояние неизменно (П09.1–3)",
+        "id": "26030b9705006cad7aa4-f2b047ef55a29f41f267"
+      }
+    },
+    {
+      "id": "S06-WP06-07-02",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 176,
+        "title": "2. Неизвестное задание: 409 и запись UNKNOWN_BUSINESS_TASK; reprocess без устранения причины — FAILED-попытки (П09.2–3, П09.6)",
+        "id": "26030b9705006cad7aa4-04304dc7669c8559501c"
+      }
+    },
+    {
+      "id": "S06-WP06-07-03",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 243,
+        "title": "3. Неаутентифицированные сообщения: 401, тело и токен не сохраняются, reprocess запрещён (П09.1–4)",
+        "id": "26030b9705006cad7aa4-9de08df9903ecc390952"
+      }
+    },
+    {
+      "id": "S06-WP06-07-04",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 302,
+        "title": "4. Руководитель читает реестр и карточку, его reprocess/resolve отклоняются 403 (П09.7)",
+        "id": "26030b9705006cad7aa4-710add54652e41dd42e2"
+      }
+    },
+    {
+      "id": "S06-WP06-07-05",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 336,
+        "title": "5. Ручное разрешение: обязательная причина, повтор той же без события, конфликт другой (П09.4)",
+        "id": "26030b9705006cad7aa4-7e7e03ad50c4c28b2be0"
+      }
+    },
+    {
+      "id": "S06-WP06-07-06",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 424,
+        "title": "6. Reprocess допустимого сообщения: новый ключ, автоматическое закрытие и связь с заданием (П09.5–6)",
+        "id": "26030b9705006cad7aa4-45d442ab436f888ec66d"
+      }
+    },
+    {
+      "id": "S06-WP06-07-07",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "security/inbound-errors.spec.ts",
+        "line": 550,
+        "title": "7. Корректное новое сообщение обрабатывается без ручного исправления БД (П09.8)",
+        "id": "26030b9705006cad7aa4-c633f499db599246c7e3"
+      }
+    },
+    {
+      "id": "S06-WP06-07-08",
+      "check": "П09",
+      "specRef": "docs/spec/06-acceptance-tests.md#п09-неразбираемые-и-неавторизованные-сообщения",
+      "playwright": {
+        "file": "step5/errors-reconciliation/errors-reconciliation.spec.ts",
+        "line": 133,
+        "title": "1. П09: повреждённое, неаутентифицированное и неизвестное сообщения — диагностика, reprocess/resolve, read-only руководитель, восстановление без SQL",
+        "id": "21b141aa4ec29ca46642-eeef8c46326e3a03719a"
+      }
+    },
+    {
+      "id": "S06-WP06-07-09",
+      "check": "П10",
+      "specRef": "docs/spec/06-acceptance-tests.md#п10-ручное-закрытие-без-внешнего-результата",
+      "playwright": {
+        "file": "delivery-ui.spec.ts",
+        "line": 215,
+        "title": "П10: обязательная причина, повторные close и отсутствие выдуманного результата",
+        "id": "7bc22fd3a88ad59815d4-1421fb7bb1a698f202ef"
+      }
+    },
+    {
+      "id": "S06-WP06-07-10",
+      "check": "П10",
+      "specRef": "docs/spec/06-acceptance-tests.md#п10-ручное-закрытие-без-внешнего-результата",
+      "playwright": {
+        "file": "integration/corrected-results-reports.spec.ts",
+        "line": 495,
+        "title": "4. П10: закрытие без факта вне отчёта; актуальный успех запрещает retry и close",
+        "id": "5744e2305ddfc2029d8c-8a2056b4fc51a5270849"
+      }
+    },
+    {
+      "id": "S06-WP06-07-11",
+      "check": "П10",
+      "specRef": "docs/spec/06-acceptance-tests.md#п10-ручное-закрытие-без-внешнего-результата",
+      "playwright": {
+        "file": "step5/role-outcomes/role-outcomes.spec.ts",
+        "line": 392,
+        "title": "3. П10: идемпотентность close по ключу и причине без подмены факта; retry после закрытия отклонён",
+        "id": "287ebca997d2d25f3287-4178866033ffe2ecf4d1"
+      }
+    },
+    {
+      "id": "S06-WP06-07-12",
+      "check": "П11",
+      "specRef": "docs/spec/06-acceptance-tests.md#п11-поздний-результат-после-ручного-закрытия",
+      "playwright": {
+        "file": "delivery-ui.spec.ts",
+        "line": 288,
+        "title": "П11/П12: поздний release после close и отдельная команда-дубль видны обеим ролям",
+        "id": "7bc22fd3a88ad59815d4-d39a01d01651eb6714ff"
+      }
+    },
+    {
+      "id": "S06-WP06-07-13",
+      "check": "П11",
+      "specRef": "docs/spec/06-acceptance-tests.md#п11-поздний-результат-после-ручного-закрытия",
+      "playwright": {
+        "file": "integration/corrected-results-reports.spec.ts",
+        "line": 580,
+        "title": "5. П11: поздний успех после закрытия входит в отчёт с признаком закрытия",
+        "id": "5744e2305ddfc2029d8c-fa7d4970c1fd0b1722e7"
+      }
+    },
+    {
+      "id": "S06-WP06-07-14",
+      "check": "П12",
+      "specRef": "docs/spec/06-acceptance-tests.md#п12-дубли-задержки-и-обратный-порядок-результатов",
+      "playwright": {
+        "file": "delivery-ui.spec.ts",
+        "line": 288,
+        "title": "П11/П12: поздний release после close и отдельная команда-дубль видны обеим ролям",
+        "id": "7bc22fd3a88ad59815d4-d39a01d01651eb6714ff"
+      }
+    },
+    {
+      "id": "S06-WP06-07-15",
+      "check": "П12",
+      "specRef": "docs/spec/06-acceptance-tests.md#п12-дубли-задержки-и-обратный-порядок-результатов",
+      "playwright": {
+        "file": "integration/corrected-results-reports.spec.ts",
+        "line": 696,
+        "title": "6. П12: дубль result_id и исправленный результат с ранним occurred_at; актуален последний полученный",
+        "id": "5744e2305ddfc2029d8c-ff474d673a9f095c49c1"
+      }
+    },
+    {
+      "id": "S06-WP06-07-16",
+      "check": "П12",
+      "specRef": "docs/spec/06-acceptance-tests.md#п12-дубли-задержки-и-обратный-порядок-результатов",
+      "playwright": {
+        "file": "step5/duplicates/duplicates.spec.ts",
+        "line": 120,
+        "title": "П12: дубль result_id, исправленный результат и сверка до callback; прежние журналы неизменны",
+        "id": "4da9e6358bfe80ee3a58-7f4c9cce70efabf11808"
+      }
+    },
+    {
+      "id": "S06-WP06-07-17",
+      "check": "П13",
+      "specRef": "docs/spec/06-acceptance-tests.md#п13-потеря-callback-и-восстановление-сверкой",
+      "playwright": {
+        "file": "delivery-resilience.spec.ts",
+        "line": 714,
+        "title": "9. П13: сверка восстанавливает результаты без release — автоматическая и отдельно ручная",
+        "id": "800e3a3239a522a60ce9-a959e7330241786e048f"
+      }
+    },
+    {
+      "id": "S06-WP06-07-18",
+      "check": "П13",
+      "specRef": "docs/spec/06-acceptance-tests.md#п13-потеря-callback-и-восстановление-сверкой",
+      "playwright": {
+        "file": "step5/errors-reconciliation/errors-reconciliation.spec.ts",
+        "line": 370,
+        "title": "2. П13: MANUAL_RESULT_DELIVERY без callback — автоматическая и ручная сверка восстанавливают результат; расхождение показано и разрешено",
+        "id": "21b141aa4ec29ca46642-e41b972d1af2c3098498"
+      }
+    },
+    {
+      "id": "S06-WP06-07-19",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 128,
+        "title": "1. П14.1: три волны по 12 параллельных созданий с одним ключом — ровно одно задание на ключ",
+        "id": "d207aeac76168b010de4-708621a548a78e2ea51a"
+      }
+    },
+    {
+      "id": "S06-WP06-07-20",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 190,
+        "title": "2. П14.2: гонка автоматического и ручного retry — отдельные операции, одно исполнение (3 итерации)",
+        "id": "d207aeac76168b010de4-1670950766d8c7b5f971"
+      }
+    },
+    {
+      "id": "S06-WP06-07-21",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 285,
+        "title": "3. П14.3: восемь параллельных retry с одним ключом — одна операция; четыре с разными — четыре",
+        "id": "d207aeac76168b010de4-0f9703794859f7f0cb98"
+      }
+    },
+    {
+      "id": "S06-WP06-07-22",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 382,
+        "title": "4. П14.4–П14.5: гонка retry и close — сериализуемое состояние, после закрытия отправок нет (4 итерации)",
+        "id": "d207aeac76168b010de4-0b3d85616871bc05b43b"
+      }
+    },
+    {
+      "id": "S06-WP06-07-23",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 509,
+        "title": "5. П14.6: гонка callback и сверки одного результата — оба канала, единое актуальное состояние (4 итерации)",
+        "id": "d207aeac76168b010de4-e6f69d3802e4dddf7026"
+      }
+    },
+    {
+      "id": "S06-WP06-07-24",
+      "check": "П14",
+      "specRef": "docs/spec/06-acceptance-tests.md#п14-одновременные-действия",
+      "playwright": {
+        "file": "step5/concurrency/p14-concurrency.spec.ts",
+        "line": 648,
+        "title": "6. П14.7: смешанная нагрузка и глобальные инварианты — без lost update, дублей и невозможных состояний",
+        "id": "d207aeac76168b010de4-a861148a57f0dbd85713"
+      }
+    },
+    {
+      "id": "S06-WP06-07-25",
+      "check": "П15",
+      "specRef": "docs/spec/06-acceptance-tests.md#п15-независимость-эмулятора",
+      "playwright": {
+        "file": "step5/independence/p15-independence.spec.ts",
+        "line": 152,
+        "title": "1. П15.1–3: повторные доставки одного задания — разные operation_id и ровно одно исполнение в журналах владельца",
+        "id": "b932c21819bb9a9af170-5a801a8f7a5424d1b6e6"
+      }
+    },
+    {
+      "id": "S06-WP06-07-26",
+      "check": "П15",
+      "specRef": "docs/spec/06-acceptance-tests.md#п15-независимость-эмулятора",
+      "playwright": {
+        "file": "step5/independence/p15-independence.spec.ts",
+        "line": 245,
+        "title": "2. П15.4: журналы и счётчик исполнений неизменяемы через UI консоли и прямые API владельца",
+        "id": "b932c21819bb9a9af170-f9d5dd465cb10aa7dee8"
+      }
+    },
+    {
+      "id": "S06-WP06-07-27",
+      "check": "П15",
+      "specRef": "docs/spec/06-acceptance-tests.md#п15-независимость-эмулятора",
+      "playwright": {
+        "file": "step5/independence/p15-independence.spec.ts",
+        "line": 373,
+        "title": "3. П15.5: при остановленных frontend+backend владелец повторно входит в консоль, читает журналы и меняет пресет",
+        "id": "b932c21819bb9a9af170-2de211d357d3cc4974e3"
+      }
+    },
+    {
+      "id": "S06-WP06-07-28",
+      "check": "П15",
+      "specRef": "docs/spec/06-acceptance-tests.md#п15-независимость-эмулятора",
+      "playwright": {
+        "file": "step5/independence/p15-independence.spec.ts",
+        "line": 460,
+        "title": "4. П15.6: перезапуск эмулятора без основного приложения — пресет, операции, исполнения, результаты и аудит сохранены",
+        "id": "b932c21819bb9a9af170-e754120e4f957789cdc3"
+      }
+    },
+    {
+      "id": "S06-WP06-07-29",
+      "check": "П15",
+      "specRef": "docs/spec/06-acceptance-tests.md#п15-независимость-эмулятора",
+      "playwright": {
+        "file": "step5/independence/p15-independence.spec.ts",
+        "line": 557,
+        "title": "5. П15.7: возвращённое основное приложение читает реальные внешние данные без подставленных ответов",
+        "id": "b932c21819bb9a9af170-ee7685c318859e50fed3"
+      }
+    },
+    {
+      "id": "S06-WP06-07-30",
+      "check": "П16",
+      "specRef": "docs/spec/06-acceptance-tests.md#п16-история-и-сопоставление-систем",
+      "playwright": {
+        "file": "full-journey/full-journey.spec.ts",
+        "line": 794,
+        "title": "7. Оператор и руководитель сопоставляют внешние result/audit ID с внутренней историей",
+        "id": "960137215d842f149369-c512d23028049ac78f60"
+      }
+    },
+    {
+      "id": "S06-WP06-07-31",
+      "check": "П16",
+      "specRef": "docs/spec/06-acceptance-tests.md#п16-история-и-сопоставление-систем",
+      "playwright": {
+        "file": "step5/history-mapping/history-mapping.spec.ts",
+        "line": 116,
+        "title": "1. П16: цепочка задания, операций и результатов согласована между системами; история и аудит неизменяемы",
+        "id": "8d315a72fd6853643f32-588c2914f7be406df1dc"
+      }
+    },
+    {
+      "id": "S06-WP06-07-32",
+      "check": "П16",
+      "specRef": "docs/spec/06-acceptance-tests.md#п16-история-и-сопоставление-систем",
+      "playwright": {
+        "file": "step5/history-mapping/history-mapping.spec.ts",
+        "line": 449,
+        "title": "2. П16 UI: оператор, руководитель и владелец сопоставляют историю и внешний аудит в интерфейсах",
+        "id": "8d315a72fd6853643f32-75a69d8a8d965ab1a7ad"
+      }
+    },
+    {
+      "id": "S06-WP06-07-33",
+      "check": "П17",
+      "specRef": "docs/spec/06-acceptance-tests.md#п17-ui-полного-пользовательского-пути",
+      "playwright": {
+        "file": "step5/ui-accessibility/ui-accessibility.spec.ts",
+        "line": 93,
+        "title": "П17: полный UI-путь четырёх ролей на 1280×800 px с клавиатурным управлением формами",
+        "id": "68e0532bbf8cff9ca547-31a2049688672d04f043"
+      }
+    }
+  ]
+}

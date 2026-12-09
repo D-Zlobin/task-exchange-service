@@ -1,0 +1,17 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run src/test/regression --reporter=default --reporter=json --outputFile.json=test-results/step6/wp06-04/1/results.json
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ✓ src/test/regression/session-expiry.test.tsx (2 tests) 136ms
+ ✓ src/test/regression/app-shell-layout.test.tsx (3 tests) 193ms
+ ✓ src/test/regression/keyboard-forms.test.tsx (5 tests) 220ms
+
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+   Start at  16:16:45
+   Duration  1.65s (transform 644ms, setup 311ms, collect 1.89s, tests 549ms, environment 1.11s, prepare 197ms)
+
+JSON report written to /home/dzlobin/dev/test-assignments/Secreate/frontend/test-results/step6/wp06-04/1/results.json

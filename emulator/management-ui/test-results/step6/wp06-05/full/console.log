@@ -1,0 +1,49 @@
+
+> management-ui@0.0.0 test
+> vitest --run
+
+
+ RUN  v5.1.2 /home/dzlobin/dev/test-assignments/Secreate/emulator/management-ui
+
+ ✓ src/test/regression/one-execution-consistency.test.tsx (1 test) 296ms
+ ✓ src/test/regression/console-session-independence.test.tsx (1 test) 475ms
+   ✓ S06-WP06-05-01: полный сеанс владельца (контракт §независимая консоль, П15, П19.4) (1)
+     ✓ вход → все журналы → выход: запросы только под /management/api/, чтения журналов только GET, изменяющих запросов к журналам нет 474ms
+ ✓ src/test/owner-registry/executions.test.tsx (8 tests) 533ms
+ ✓ src/test/regression/corrected-result-chain.test.tsx (1 test) 588ms
+   ✓ S06-WP06-05-05: цепочка исправленного результата до внешнего аудита (контракт §исправленный результат, П12.6, П16.7) (1)
+     ✓ создание с новым ключом → ручная доставка отдельной командой → аудит фиксирует обе команды владельца с временем 586ms
+ ✓ src/test/routing.test.tsx (16 tests) 646ms
+ ✓ src/test/owner-registry/tasks.test.tsx (10 tests) 751ms
+ ✓ src/test/owner-registry/operations.test.tsx (12 tests) 828ms
+ ✓ src/test/external-audit/audit.test.tsx (9 tests) 1029ms
+   ✓ внешний аудит действий в консоли владельца (WP-04-14) (9)
+     ✓ показывает записи всех типов с автором USER/SYSTEM, временем, пресетом и ссылками на результаты 339ms
+ ✓ src/test/scenario/scenario-section.test.tsx (20 tests) 1687ms
+ ✓ src/test/result-release/result-release.test.tsx (13 tests) 1903ms
+ ✓ src/test/regression/ordered-release-duplicate.test.tsx (1 test) 438ms
+   ✓ S06-WP06-05-06: упорядоченный release с повтором result_id (контракт §консоль владельца, П12.2) (1)
+     ✓ команда [B, A, B] сохраняет точный порядок очереди, включая намеренный дубль, и уходит одним запросом с новым ключом 436ms
+ ✓ src/test/client.test.ts (22 tests) 19ms
+ ✓ src/test/corrected-result/corrected-result-form.test.tsx (19 tests) 2275ms
+ ✓ src/test/auth.test.tsx (8 tests) 403ms
+ ✓ src/test/regression/delivery-attempts.test.tsx (1 test) 234ms
+ ✓ src/test/owner-registry/task-detail.test.tsx (8 tests) 490ms
+ ✓ src/test/owner-registry/summary.test.tsx (8 tests) 372ms
+ ✓ src/test/result-release/results-highlight.test.tsx (4 tests) 396ms
+ ✓ src/test/query-states.test.tsx (4 tests) 168ms
+ ✓ src/test/corrected-result/corrected-result-client.test.ts (7 tests) 13ms
+ ✓ src/test/scenario/scenario-client.test.ts (3 tests) 11ms
+ ✓ src/test/regression/preset-contract.test.ts (10 tests) 6ms
+ ✓ src/test/result-release/release-client.test.ts (5 tests) 10ms
+ ✓ src/test/corrected-result/corrected-result-utils.test.ts (14 tests) 9ms
+ ✓ src/test/result-release/release-order.test.ts (6 tests) 6ms
+
+ Test Files  25 passed (25)
+      Tests  211 passed (211)
+   Start at  16:09:55
+   Duration  4.67s (environment 53%, tests 32%, setup 8%, transform 4%, import 3%)
+
+Environment  jsdom was created 25 times · 22.47s total, 53% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

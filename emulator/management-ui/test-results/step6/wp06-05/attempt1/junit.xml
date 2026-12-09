@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="15" failures="0" errors="0" time="1.283904587">
+    <testsuite name="src/test/regression/console-session-independence.test.tsx" timestamp="2026-12-09T13:09:32.773Z" hostname="OW-DEV" tests="1" failures="0" errors="0" skipped="0" time="0.282975599">
+        <testcase classname="src/test/regression/console-session-independence.test.tsx" name="S06-WP06-05-01: полный сеанс владельца (контракт §независимая консоль, П15, П19.4) &gt; вход → все журналы → выход: запросы только под /management/api/, чтения журналов только GET, изменяющих запросов к журналам нет" time="0.281931495">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/test/regression/corrected-result-chain.test.tsx" timestamp="2026-12-09T13:09:32.774Z" hostname="OW-DEV" tests="1" failures="0" errors="0" skipped="0" time="0.346445146">
+        <testcase classname="src/test/regression/corrected-result-chain.test.tsx" name="S06-WP06-05-05: цепочка исправленного результата до внешнего аудита (контракт §исправленный результат, П12.6, П16.7) &gt; создание с новым ключом → ручная доставка отдельной командой → аудит фиксирует обе команды владельца с временем" time="0.345371841">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/test/regression/delivery-attempts.test.tsx" timestamp="2026-12-09T13:09:32.775Z" hostname="OW-DEV" tests="1" failures="0" errors="0" skipped="0" time="0.170112261">
+        <testcase classname="src/test/regression/delivery-attempts.test.tsx" name="S06-WP06-05-07: попытки доставки в журнале результатов (контракт §консоль владельца, П07.2–П07.3) &gt; ожидающие и доставленные записи показывают честные счётчики попыток, время последней попытки и доставки" time="0.169017956">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/test/regression/one-execution-consistency.test.tsx" timestamp="2026-12-09T13:09:32.776Z" hostname="OW-DEV" tests="1" failures="0" errors="0" skipped="0" time="0.210496317">
+        <testcase classname="src/test/regression/one-execution-consistency.test.tsx" name="S06-WP06-05-02: одно бизнес-исполнение при нескольких операциях (контракт §правила, П15.2–П15.3) &gt; карточка задания, журнал операций и журнал исполнений согласованы: 3 операции → 1 исполнение в одном сеансе" time="0.209188812">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/test/regression/ordered-release-duplicate.test.tsx" timestamp="2026-12-09T13:09:32.777Z" hostname="OW-DEV" tests="1" failures="0" errors="0" skipped="0" time="0.267477739">
+        <testcase classname="src/test/regression/ordered-release-duplicate.test.tsx" name="S06-WP06-05-06: упорядоченный release с повтором result_id (контракт §консоль владельца, П12.2) &gt; команда [B, A, B] сохраняет точный порядок очереди, включая намеренный дубль, и уходит одним запросом с новым ключом" time="0.266326334">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/test/regression/preset-contract.test.ts" timestamp="2026-12-09T13:09:32.778Z" hostname="OW-DEV" tests="10" failures="0" errors="0" skipped="0" time="0.006397525">
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-03: ровно восемь пресетов консоли (контракт §фиксированные пресеты, П02/П07) &gt; консоль предлагает ровно восемь пресетов контракта в его порядке и без лишних значений" time="0.003047411">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-03: ровно восемь пресетов консоли (контракт §фиксированные пресеты, П02/П07) &gt; каждый пресет имеет непустое русское название" time="0.000335901">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета NORMAL дословно совпадает со спецификацией" time="0.000241101">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета UNAVAILABLE дословно совпадает со спецификацией" time="0.000273701">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета THREE_TEMPORARY_FAILURES дословно совпадает со спецификацией" time="0.000173801">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета LOST_RESPONSE_AFTER_EXECUTION дословно совпадает со спецификацией" time="0.0000965">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета PERMANENT_CONTENT_REJECTION дословно совпадает со спецификацией" time="0.000177801">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета EXECUTION_FAILURE дословно совпадает со спецификацией" time="0.000080301">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета DELAYED_RESULT_10S дословно совпадает со спецификацией" time="0.000317701">
+        </testcase>
+        <testcase classname="src/test/regression/preset-contract.test.ts" name="S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) &gt; описание пресета MANUAL_RESULT_DELIVERY дословно совпадает со спецификацией" time="0.0001415">
+        </testcase>
+    </testsuite>
+</testsuites>

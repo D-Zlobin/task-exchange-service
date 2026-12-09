@@ -1,0 +1,7 @@
+
+> management-ui@0.0.0 types:check
+> node scripts/check-schema-types.mjs
+
+✨ openapi-typescript 7.8.0
+🚀 /home/dzlobin/dev/test-assignments/Secreate/docs/contracts/emulator-api.openapi.yaml → /home/dzlobin/dev/test-assignments/Secreate/emulator/management-ui/src/api/.schema.d.ts.check [83.5ms]
+types:check: src/api/schema.d.ts синхронизирован с контрактом эмулятора

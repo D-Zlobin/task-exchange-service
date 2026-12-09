@@ -1,0 +1,30 @@
+
+> management-ui@0.0.0 test
+> vitest --run src/test/regression --reporter=verbose --reporter=junit --outputFile.junit=test-results/step6/wp06-05/attempt1/junit.xml --reporter=json --outputFile.json=test-results/step6/wp06-05/attempt1/results.json
+
+
+ RUN  v5.1.2 /home/dzlobin/dev/test-assignments/Secreate/emulator/management-ui
+
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-03: ровно восемь пресетов консоли (контракт §фиксированные пресеты, П02/П07) > консоль предлагает ровно восемь пресетов контракта в его порядке и без лишних значений 3ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-03: ровно восемь пресетов консоли (контракт §фиксированные пресеты, П02/П07) > каждый пресет имеет непустое русское название 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета NORMAL дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета UNAVAILABLE дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета THREE_TEMPORARY_FAILURES дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета LOST_RESPONSE_AFTER_EXECUTION дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета PERMANENT_CONTENT_REJECTION дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета EXECUTION_FAILURE дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета DELAYED_RESULT_10S дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/preset-contract.test.ts > S06-WP06-05-04: точные описания пресетов из спецификации (контракт §фиксированные пресеты) > описание пресета MANUAL_RESULT_DELIVERY дословно совпадает со спецификацией 0ms
+ ✓ src/test/regression/delivery-attempts.test.tsx > S06-WP06-05-07: попытки доставки в журнале результатов (контракт §консоль владельца, П07.2–П07.3) > ожидающие и доставленные записи показывают честные счётчики попыток, время последней попытки и доставки 169ms
+ ✓ src/test/regression/one-execution-consistency.test.tsx > S06-WP06-05-02: одно бизнес-исполнение при нескольких операциях (контракт §правила, П15.2–П15.3) > карточка задания, журнал операций и журнал исполнений согласованы: 3 операции → 1 исполнение в одном сеансе 209ms
+ ✓ src/test/regression/ordered-release-duplicate.test.tsx > S06-WP06-05-06: упорядоченный release с повтором result_id (контракт §консоль владельца, П12.2) > команда [B, A, B] сохраняет точный порядок очереди, включая намеренный дубль, и уходит одним запросом с новым ключом 266ms
+ ✓ src/test/regression/console-session-independence.test.tsx > S06-WP06-05-01: полный сеанс владельца (контракт §независимая консоль, П15, П19.4) > вход → все журналы → выход: запросы только под /management/api/, чтения журналов только GET, изменяющих запросов к журналам нет 282ms
+ ✓ src/test/regression/corrected-result-chain.test.tsx > S06-WP06-05-05: цепочка исправленного результата до внешнего аудита (контракт §исправленный результат, П12.6, П16.7) > создание с новым ключом → ручная доставка отдельной командой → аудит фиксирует обе команды владельца с временем 345ms
+
+ Test Files  6 passed (6)
+      Tests  15 passed (15)
+   Start at  16:09:31
+   Duration  1.37s (environment 59%, tests 20%, setup 9%, transform 8%, import 3%)
+
+JSON report written to /home/dzlobin/dev/test-assignments/Secreate/emulator/management-ui/test-results/step6/wp06-05/attempt1/results.json
+JUNIT report written to /home/dzlobin/dev/test-assignments/Secreate/emulator/management-ui/test-results/step6/wp06-05/attempt1/junit.xml
