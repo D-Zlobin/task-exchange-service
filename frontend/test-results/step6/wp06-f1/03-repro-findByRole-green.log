@@ -1,0 +1,14 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run src/test/operator-tasks/operator-task-details.test.tsx -t WP-06-F1 диагностика
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ✓ src/test/operator-tasks/operator-task-details.test.tsx (16 tests | 15 skipped) 408ms
+   ✓ operator-tasks: техническая карточка задания > WP-06-F1 диагностика: поздний ответ страницы вскрывает гонку синхронного поиска кнопки «Вперёд»  407ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 15 skipped (16)
+   Start at  19:37:31
+   Duration  1.59s (transform 249ms, setup 140ms, collect 334ms, tests 408ms, environment 395ms, prepare 98ms)

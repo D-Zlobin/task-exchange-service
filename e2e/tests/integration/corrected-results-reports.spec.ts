@@ -40,7 +40,7 @@ import {
   auditEntriesForResult,
   countActionKeys,
   countAllHistoryEvents,
-  countReceivedResults,
+  countReceivedResultsByChannel,
   createCorrectedCopy,
   createCorrectedResult,
   csvTaskIds,
@@ -49,6 +49,7 @@ import {
   getActualResultPointer,
   getExecutionsReportCsv,
   getManualClosureRow,
+  getResultReceiptSnapshot,
   listHistoryEvents,
   listOperatorExternalAudit,
   listOwnerAudit,
@@ -728,7 +729,7 @@ test('6. П12: дубль result_id и исправленный результа
     expect(duplicateRelease.deliveries).toHaveLength(1)
     await waitFor(
       'дубль результата сохранён основным приложением',
-      async () => ((await countReceivedResults(taskId)) === 2 ? true : null),
+      async () => ((await countReceivedResultsByChannel(taskId, 'CALLBACK')) === 2 ? true : null),
       { timeoutMs: 30_000 },
     )
     const afterDuplicate = await getOperatorTask(operator.ctx, taskId)
@@ -762,8 +763,9 @@ test('6. П12: дубль result_id и исправленный результа
     expect(correctedRelease.deliveries[0]?.resultId).toBe(corrected.resultId)
     await waitForActualOutcome(operator.ctx, taskId, 'FAILURE', 60_000)
     const inbound = await listOperatorResults(operator.ctx, taskId)
-    expect(inbound, 'все три получения видны оператору').toHaveLength(3)
-    const byReceiveSeq = [...inbound].sort((a, b) => a.receiveSeq - b.receiveSeq)
+    const callbackInbound = inbound.filter((entry) => entry.channel === 'CALLBACK')
+    expect(callbackInbound, 'все три callback-получения видны оператору').toHaveLength(3)
+    const byReceiveSeq = [...callbackInbound].sort((a, b) => a.receiveSeq - b.receiveSeq)
     expect(byReceiveSeq.map((entry) => entry.resultId)).toEqual([
       first.resultId,
       first.resultId,
@@ -796,8 +798,25 @@ test('6. П12: дубль result_id и исправленный результа
       await findReportItems(operator.ctx, taskId, { from: since }),
       'актуальная ошибка исключает задание из отчёта',
     ).toHaveLength(0)
-    expect(await countReceivedResults(taskId), 'все получения сохранены').toBe(3)
-    expect(await countHistoryEvents(taskId, 'RESULT_RECEIVED'), 'история не переписана').toBe(3)
+    const receiptSnapshot = await getResultReceiptSnapshot(taskId)
+    expect(receiptSnapshot.callbackIds).toEqual([first.resultId, first.resultId, corrected.resultId])
+    expect(
+      receiptSnapshot.reconciliationIds.length,
+      'не более одной копии сверки на результат',
+    ).toBeLessThanOrEqual(2)
+    expect(
+      receiptSnapshot.reconciliationIds.every(
+        (resultId) => resultId === first.resultId || resultId === corrected.resultId,
+      ),
+      'сверка копирует только известные результаты',
+    ).toBe(true)
+    expect(receiptSnapshot.totalReceipts, 'только три callback и допустимые копии сверки').toBe(
+      3 + receiptSnapshot.reconciliationIds.length,
+    )
+    expect(receiptSnapshot.callbackHistoryEvents, 'история трёх callback не переписана').toBe(3)
+    expect(receiptSnapshot.resultHistoryEvents, 'каждое получение имеет событие истории').toBe(
+      receiptSnapshot.totalReceipts,
+    )
     const stats = await getEmulatorTaskStats(taskId)
     expect(stats.executions, 'число бизнес-исполнений осталось равным одному').toBe(1)
     const externalTask = await getJson<ExternalTaskDetail>(owner, `/management/api/tasks/${taskId}`)

@@ -1,0 +1,115 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run src/test/operator-tasks/operator-task-details.test.tsx -t WP-06-F1 диагностика
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ❯ src/test/operator-tasks/operator-task-details.test.tsx (16 tests | 1 failed | 15 skipped) 83ms
+   ↓ operator-tasks: техническая карточка задания > показывает бизнес-поля только для чтения и раздельные состояния
+   ↓ operator-tasks: техническая карточка задания > показывает класс и текст последней ошибки, число отправок и следующую попытку
+   ↓ operator-tasks: техническая карточка задания > показывает ручное закрытие с автором, временем и причиной без фактического успеха
+   ↓ operator-tasks: техническая карточка задания > показывает исправленную копию со ссылкой на исходное задание
+   ↓ operator-tasks: техническая карточка задания > журнал операций: operation_id и correlation ID на каждую отправку, длительность и payload по раскрытию
+   ↓ operator-tasks: техническая карточка задания > хронология результатов сохраняет порядок получения и помечает дубликат и актуальный результат
+   ↓ operator-tasks: техническая карточка задания > пагинация журналов карточки запрашивает следующие страницы операций и результатов
+   × operator-tasks: техническая карточка задания > WP-06-F1 диагностика: поздний ответ страницы вскрывает гонку синхронного поиска кнопки «Вперёд» 82ms
+     → Unable to find an accessible element with the role "button" and name "Вперёд"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Операции доставки":
+  [36m<h2 />[39m
+
+  --------------------------------------------------status:
+
+  Name "":
+  [36m<div[39m
+    [33mclass[39m=[32m"state state--loading"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<section[39m
+  [33maria-label[39m=[32m"Операции доставки"[39m
+  [33mclass[39m=[32m"task-history"[39m
+[36m>[39m
+  [36m<h2>[39m
+    [0mОперации доставки[0m
+  [36m</h2>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"state state--loading"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m>[39m
+    [0mЗагрузка операций…[0m
+  [36m</div>[39m
+[36m</section>[39m
+   ↓ operator-tasks: техническая карточка задания > пустые журналы показывают честные пустые состояния
+   ↓ operator-tasks: техническая карточка задания > ошибка журнала операций показывается явно и не подменяется пустым журналом
+   ↓ operator-tasks: техническая карточка задания > ошибка журнала результатов не удаляет уже показанную карточку
+   ↓ operator-tasks: техническая карточка задания > ошибка загрузки карточки показывается явно и повторная попытка перечитывает задание
+   ↓ operator-tasks: техническая карточка задания > сетевой сбой карточки не подменяется пустыми журналами
+   ↓ operator-tasks: техническая карточка задания > страница карточки читает идентификатор из адреса
+   ↓ operator-tasks: техническая карточка задания > страница карточки без идентификатора показывает пустое состояние без запросов
+   ↓ operator-tasks: техническая карточка задания > payload с HTML показывается как текст без интерпретации тегов
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/operator-tasks/operator-task-details.test.tsx > operator-tasks: техническая карточка задания > WP-06-F1 диагностика: поздний ответ страницы вскрывает гонку синхронного поиска кнопки «Вперёд»
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Вперёд"
+
+Here are the accessible roles:
+
+  heading:
+
+  Name "Операции доставки":
+  [36m<h2 />[39m
+
+  --------------------------------------------------status:
+
+  Name "":
+  [36m<div[39m
+    [33mclass[39m=[32m"state state--loading"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<section[39m
+  [33maria-label[39m=[32m"Операции доставки"[39m
+  [33mclass[39m=[32m"task-history"[39m
+[36m>[39m
+  [36m<h2>[39m
+    [0mОперации доставки[0m
+  [36m</h2>[39m
+  [36m<div[39m
+    [33mclass[39m=[32m"state state--loading"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m>[39m
+    [0mЗагрузка операций…[0m
+  [36m</div>[39m
+[36m</section>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/test/operator-tasks/operator-task-details.test.tsx:367:47
+    365|     const operationsSection = await screen.findByLabelText('Операции д…
+    366|     const resultsSection = screen.getByLabelText('Хронология результат…
+    367|     fireEvent.click(within(operationsSection).getByRole('button', { na…
+       |                                               ^
+    368|     fireEvent.click(within(resultsSection).getByRole('button', { name:…
+    369|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 skipped (16)
+   Start at  19:36:59
+   Duration  1.08s (transform 171ms, setup 113ms, collect 234ms, tests 83ms, environment 364ms, prepare 63ms)

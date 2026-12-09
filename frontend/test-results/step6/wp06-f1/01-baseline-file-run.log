@@ -1,0 +1,13 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run src/test/operator-tasks/operator-task-details.test.tsx
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ✓ src/test/operator-tasks/operator-task-details.test.tsx (15 tests) 244ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  19:36:17
+   Duration  1.26s (transform 184ms, setup 115ms, collect 235ms, tests 244ms, environment 379ms, prepare 82ms)

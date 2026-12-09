@@ -374,6 +374,52 @@ export async function countReceivedResults(businessTaskId: string): Promise<numb
   return Number(scalar)
 }
 
+export async function countReceivedResultsByChannel(
+  businessTaskId: string,
+  channel: 'CALLBACK' | 'RECONCILIATION',
+): Promise<number> {
+  const scalar = await queryScalar(
+    'main-db',
+    `SELECT count(*) FROM received_results
+     WHERE business_task_id = ${sqlLiteral(businessTaskId)} AND source = ${sqlLiteral(channel)}`,
+  )
+  if (scalar === null) throw new Error('count(*) по received_results вернул пустой результат')
+  return Number(scalar)
+}
+
+export interface ResultReceiptSnapshot {
+  totalReceipts: number
+  callbackIds: string[]
+  reconciliationIds: string[]
+  callbackHistoryEvents: number
+  resultHistoryEvents: number
+}
+
+export async function getResultReceiptSnapshot(businessTaskId: string): Promise<ResultReceiptSnapshot> {
+  const scalar = await queryScalar(
+    'main-db',
+    `SELECT
+       (SELECT count(*) FROM received_results WHERE business_task_id = ${sqlLiteral(businessTaskId)}) || '|' ||
+       COALESCE((SELECT string_agg(result_id::text, ',' ORDER BY receive_sequence)
+         FROM received_results WHERE business_task_id = ${sqlLiteral(businessTaskId)} AND source = 'CALLBACK'), '') || '|' ||
+       COALESCE((SELECT string_agg(result_id::text, ',' ORDER BY receive_sequence)
+         FROM received_results WHERE business_task_id = ${sqlLiteral(businessTaskId)} AND source = 'RECONCILIATION'), '') || '|' ||
+       (SELECT count(*) FROM task_history WHERE business_task_id = ${sqlLiteral(businessTaskId)}
+         AND event_type = 'RESULT_RECEIVED' AND detail->>'source' = 'CALLBACK') || '|' ||
+       (SELECT count(*) FROM task_history WHERE business_task_id = ${sqlLiteral(businessTaskId)}
+         AND event_type IN ('RESULT_RECEIVED', 'RESULT_RECOVERED'))`,
+  )
+  if (scalar === null) throw new Error('snapshot получений вернул пустой результат')
+  const [total, callbacks, reconciliations, callbackHistory, resultHistory] = scalar.split('|', -1)
+  return {
+    totalReceipts: Number(total),
+    callbackIds: callbacks === '' ? [] : callbacks.split(','),
+    reconciliationIds: reconciliations === '' ? [] : reconciliations.split(','),
+    callbackHistoryEvents: Number(callbackHistory),
+    resultHistoryEvents: Number(resultHistory),
+  }
+}
+
 /** Запись ручного закрытия: причина, логин оператора и время (epoch, секунды). */
 export async function getManualClosureRow(
   businessTaskId: string,

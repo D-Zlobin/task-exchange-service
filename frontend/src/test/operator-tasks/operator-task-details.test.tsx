@@ -326,8 +326,10 @@ describe('operator-tasks: техническая карточка задания
 
     const operationsSection = await screen.findByLabelText('Операции доставки')
     const resultsSection = screen.getByLabelText('Хронология результатов')
-    fireEvent.click(within(operationsSection).getByRole('button', { name: 'Вперёд' }))
-    fireEvent.click(within(resultsSection).getByRole('button', { name: 'Вперёд' }))
+    // Кнопки пагинации появляются только после ответа собственных запросов
+    // журналов: ждём сам элемент, а не соседний признак загрузки.
+    fireEvent.click(await within(operationsSection).findByRole('button', { name: 'Вперёд' }))
+    fireEvent.click(await within(resultsSection).findByRole('button', { name: 'Вперёд' }))
 
     await waitFor(() => expect(operationUrls(fetchMock)).toHaveLength(2))
     expect(searchParamOf(operationUrls(fetchMock)[1], 'page')).toBe('1')

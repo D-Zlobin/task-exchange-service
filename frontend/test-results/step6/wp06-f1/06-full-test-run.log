@@ -1,0 +1,56 @@
+
+> secreate-frontend@0.0.0 test
+> vitest --run
+
+
+ RUN  v3.2.7 /home/dzlobin/dev/test-assignments/Secreate/frontend
+
+ ✓ src/test/reports/execution-report.test.tsx (14 tests) 288ms
+ ✓ src/test/initiator-draft/initiator-draft-form.test.tsx (16 tests) 340ms
+ ✓ src/test/inbound-errors/inbound-error-list.test.tsx (12 tests) 334ms
+ ✓ src/test/operator-tasks/operator-task-actions.test.tsx (14 tests) 456ms
+ ✓ src/test/inbound-errors/inbound-error-actions.test.tsx (16 tests) 474ms
+ ✓ src/test/manager-dashboard/manager-task-details.test.tsx (8 tests) 394ms
+ ✓ src/test/login-page.test.tsx (11 tests) 543ms
+ ✓ src/test/initiator-tasks/initiator-task-list.test.tsx (16 tests) 593ms
+ ✓ src/test/manager-dashboard/manager-task-list.test.tsx (12 tests) 619ms
+ ✓ src/test/external-service/external-readonly.test.tsx (16 tests) 687ms
+ ✓ src/test/app-routing.test.tsx (28 tests) 791ms
+ ✓ src/test/external-service/external-audit.test.tsx (8 tests) 305ms
+ ✓ src/test/external-service/external-results.test.tsx (7 tests) 379ms
+ ✓ src/test/reconciliation/reconciliation-page.test.tsx (17 tests) 711ms
+ ✓ src/test/initiator-tasks/initiator-task-details.test.tsx (10 tests) 498ms
+ ✓ src/test/operator-tasks/operator-task-list.test.tsx (16 tests) 617ms
+ ✓ src/test/initiator-draft/initiator-task-new-page.test.tsx (6 tests) 231ms
+ ✓ src/test/external-service/external-task-list.test.tsx (9 tests) 286ms
+ ✓ src/test/manager-readonly/manager-reconciliation.test.tsx (3 tests) 245ms
+ ✓ src/test/manager-readonly/manager-reports.test.tsx (5 tests) 285ms
+ ✓ src/test/regression/app-shell-layout.test.tsx (3 tests) 302ms
+ ✓ src/test/external-service/external-task-details.test.tsx (7 tests) 229ms
+ ✓ src/test/regression/keyboard-forms.test.tsx (5 tests) 342ms
+ ✓ src/test/manager-readonly/manager-inbound-errors.test.tsx (4 tests) 360ms
+ ✓ src/test/manager-dashboard/manager-dashboard.test.tsx (11 tests) 324ms
+ ✓ src/test/initiator-tasks/initiator-task-details-status-matrix.test.tsx (9 tests) 316ms
+ ✓ src/test/manager-readonly/manager-external-journals.test.tsx (4 tests) 260ms
+ ✓ src/test/external-service/external-executions.test.tsx (7 tests) 277ms
+ ✓ src/test/external-service/external-operations.test.tsx (11 tests) 354ms
+ ✓ src/test/operator-tasks/operator-routing.test.tsx (7 tests) 229ms
+ ✓ src/test/reports/execution-report-csv.test.tsx (8 tests) 314ms
+ ✓ src/test/inbound-errors/inbound-error-details.test.tsx (7 tests) 269ms
+ ✓ src/test/auth-session.test.tsx (4 tests) 248ms
+ ✓ src/test/operator-tasks/operator-task-details.test.tsx (15 tests) 411ms
+ ✓ src/test/operator-tasks/operator-problem-queue.test.tsx (5 tests) 243ms
+ ✓ src/test/external-service/external-service-state.test.tsx (7 tests) 224ms
+ ✓ src/test/use-api-query.test.tsx (4 tests) 109ms
+ ✓ src/test/query-states.test.tsx (4 tests) 84ms
+ ✓ src/test/regression/session-expiry.test.tsx (2 tests) 165ms
+ ✓ src/test/placeholder-page.test.tsx (1 test) 55ms
+ ✓ src/test/polling.test.tsx (2 tests) 27ms
+ ✓ src/test/api-client.test.ts (10 tests) 13ms
+ ✓ src/test/datetime.test.ts (4 tests) 15ms
+ ✓ src/test/initiator-draft/draft-storage.test.ts (5 tests) 5ms
+
+ Test Files  44 passed (44)
+      Tests  390 passed (390)
+   Start at  19:38:49
+   Duration  7.15s (transform 2.44s, setup 7.56s, collect 13.40s, tests 14.25s, environment 24.34s, prepare 4.47s)

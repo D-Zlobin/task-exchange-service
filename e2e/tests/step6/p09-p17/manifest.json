@@ -146,7 +146,7 @@
       "specRef": "docs/spec/06-acceptance-tests.md#п10-ручное-закрытие-без-внешнего-результата",
       "playwright": {
         "file": "integration/corrected-results-reports.spec.ts",
-        "line": 495,
+        "line": 496,
         "title": "4. П10: закрытие без факта вне отчёта; актуальный успех запрещает retry и close",
         "id": "5744e2305ddfc2029d8c-8a2056b4fc51a5270849"
       }
@@ -179,7 +179,7 @@
       "specRef": "docs/spec/06-acceptance-tests.md#п11-поздний-результат-после-ручного-закрытия",
       "playwright": {
         "file": "integration/corrected-results-reports.spec.ts",
-        "line": 580,
+        "line": 581,
         "title": "5. П11: поздний успех после закрытия входит в отчёт с признаком закрытия",
         "id": "5744e2305ddfc2029d8c-fa7d4970c1fd0b1722e7"
       }
@@ -201,7 +201,7 @@
       "specRef": "docs/spec/06-acceptance-tests.md#п12-дубли-задержки-и-обратный-порядок-результатов",
       "playwright": {
         "file": "integration/corrected-results-reports.spec.ts",
-        "line": 696,
+        "line": 697,
         "title": "6. П12: дубль result_id и исправленный результат с ранним occurred_at; актуален последний полученный",
         "id": "5744e2305ddfc2029d8c-ff474d673a9f095c49c1"
       }

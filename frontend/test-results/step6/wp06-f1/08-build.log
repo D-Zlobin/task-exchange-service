@@ -1,0 +1,13 @@
+
+> secreate-frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 146 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.44 kB │ gzip:  0.33 kB
+dist/assets/index-BmAGQJl0.css   18.84 kB │ gzip:  2.95 kB
+dist/assets/index-MqBtNoB0.js   331.61 kB │ gzip: 91.29 kB
+✓ built in 831ms

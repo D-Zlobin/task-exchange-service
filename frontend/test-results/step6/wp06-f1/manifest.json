@@ -1,0 +1,41 @@
+{
+  "wp": "WP-06-F1",
+  "date": "2026-12-09",
+  "status": "done",
+  "verdict": "test-synchronization-race",
+  "productionChanged": false,
+  "followupWp06F2": false,
+  "newDependencies": false,
+  "skipped": 0,
+  "changedFiles": [
+    "frontend/src/test/operator-tasks/operator-task-details.test.tsx"
+  ],
+  "artifacts": [
+    "frontend/test-results/step6/wp06-f1/report.md",
+    "frontend/test-results/step6/wp06-f1/manifest.json",
+    "frontend/test-results/step6/wp06-f1/01-baseline-file-run.log",
+    "frontend/test-results/step6/wp06-f1/02-repro-sync-lookup-red.log",
+    "frontend/test-results/step6/wp06-f1/03-repro-findByRole-green.log",
+    "frontend/test-results/step6/wp06-f1/04-fixed-file-run-1.log",
+    "frontend/test-results/step6/wp06-f1/04-fixed-file-run-2.log",
+    "frontend/test-results/step6/wp06-f1/04-fixed-file-run-3.log",
+    "frontend/test-results/step6/wp06-f1/05-fixed-file-run-cpu-load.log",
+    "frontend/test-results/step6/wp06-f1/06-full-test-run.log",
+    "frontend/test-results/step6/wp06-f1/07-types-check.log",
+    "frontend/test-results/step6/wp06-f1/08-build.log"
+  ],
+  "runs": [
+    { "log": "01-baseline-file-run.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx", "exit": 0, "passed": 15, "failed": 0, "skipped": 0, "phase": "baseline-before-change" },
+    { "log": "02-repro-sync-lookup-red.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx -t \"WP-06-F1 диагностика\"", "exit": 1, "passed": 0, "failed": 1, "skipped": 15, "phase": "deterministic-repro-red", "error": "Unable to find an accessible element with the role \"button\" and name \"Вперёд\"" },
+    { "log": "03-repro-findByRole-green.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx -t \"WP-06-F1 диагностика\"", "exit": 0, "passed": 1, "failed": 0, "skipped": 15, "phase": "diagnostic-findByRole-green" },
+    { "log": "04-fixed-file-run-1.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx", "exit": 0, "passed": 15, "failed": 0, "skipped": 0, "phase": "after-fix" },
+    { "log": "04-fixed-file-run-2.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx", "exit": 0, "passed": 15, "failed": 0, "skipped": 0, "phase": "after-fix" },
+    { "log": "04-fixed-file-run-3.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx", "exit": 0, "passed": 15, "failed": 0, "skipped": 0, "phase": "after-fix" },
+    { "log": "05-fixed-file-run-cpu-load.log", "command": "npm test -- --run src/test/operator-tasks/operator-task-details.test.tsx (4 CPU spinners)", "exit": 0, "passed": 15, "failed": 0, "skipped": 0, "phase": "after-fix-under-load" },
+    { "log": "06-full-test-run.log", "command": "npm test -- --run", "exit": 0, "testFiles": "44 passed (44)", "passed": 390, "failed": 0, "skipped": 0, "phase": "full-frontend" },
+    { "log": "07-types-check.log", "command": "npm run types:check", "exit": 0, "phase": "types" },
+    { "log": "08-build.log", "command": "npm run build", "exit": 0, "phase": "build" }
+  ],
+  "cause": "Секции журналов монтируются после ответа карточки, а кнопка «Вперёд» рендерится только после ответа собственного запроса секции; тест делал await findByLabelText(секция) и затем синхронный getByRole(кнопка) — под нагрузкой перерендер журнала откладывался дальше продолжения теста.",
+  "fix": "getByRole -> await findByRole для кнопок «Вперёд» в тесте пагинации; assertions на запросы и page=1 без изменений"
+}
