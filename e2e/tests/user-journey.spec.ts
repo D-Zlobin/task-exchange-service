@@ -612,6 +612,9 @@ test('7. Консоль владельца работает при остано�
     await tracked.page.getByRole('button', { name: 'Применить', exact: true }).click()
     await expect(tracked.page.locator('tbody tr')).toHaveCount(2)
     await tracked.page.getByRole('link', { name: 'Исполнения', exact: true }).click()
+    await expect(
+      tracked.page.getByRole('heading', { level: 1, name: 'Журнал бизнес-исполнений' }),
+    ).toBeVisible()
     await tracked.page.getByLabel('Фильтр по businessTaskId').fill(businessTaskId)
     await tracked.page.getByRole('button', { name: 'Применить', exact: true }).click()
     await expect(tracked.page.locator('tbody tr'), 'Одно исполнение при двух операциях').toHaveCount(1)
