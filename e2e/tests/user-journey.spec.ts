@@ -147,38 +147,34 @@ async function waitCreatedTaskId(page: Page): Promise<string> {
   return (href as string).slice('/tasks/'.length)
 }
 
-/** Сверяет независимые блоки карточки с текущим серверным состоянием после запуска доставки. */
+/** Сверяет независимые блоки карточки со свежим серверным состоянием после запуска доставки. */
 async function expectCardWithoutFakeSuccess(tracked: TrackedPage, title: string): Promise<void> {
   await expect(tracked.page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   const businessTaskId = tracked.page.url().split('/tasks/')[1]
-  const card = await apiFromPage(tracked.page, `/api/tasks/${businessTaskId}`)
-  expect(card.status, 'Карточка читается через API той же сессии').toBe(200)
-  const acceptance = card.body.acceptance as { confirmed?: boolean }
-  const actualResult = card.body.actualResult as { outcome?: string }
-  const accepted = acceptance.confirmed === true
-  const actualSuccess = actualResult.outcome === 'SUCCESS'
-
-  await expect(
-    tracked.page.getByRole('region', { name: 'Приём задания' }),
-  ).toContainText(accepted ? 'Приём подтверждён' : 'Приём ещё не подтверждён')
-  await expect(
-    tracked.page.getByRole('region', { name: 'Требуемое действие' }),
-  ).toContainText('Действий не требуется')
-  if (actualResult.outcome === 'NOT_CONFIRMED') {
-    await expect(
-      tracked.page.getByRole('region', { name: 'Фактический результат' }),
-    ).toContainText('Фактический результат ещё не получен')
-  }
-  await expect(tracked.page.getByText('Исполнение завершилось успешно')).toHaveCount(
-    actualSuccess ? 1 : 0,
-  )
-  if (accepted || actualSuccess) {
-    await expect(tracked.page.getByText('Выполнено', { exact: true })).toBeVisible()
-    await expect(tracked.page.getByText('Отправляется', { exact: true })).toHaveCount(0)
-  } else {
-    await expect(tracked.page.getByText('Отправляется', { exact: true })).toBeVisible()
-    await expect(tracked.page.getByText('Выполнено', { exact: true })).toHaveCount(0)
-  }
+  await expect.poll(async () => {
+    const card = await apiFromPage(tracked.page, `/api/tasks/${businessTaskId}`)
+    if (card.status !== 200) return false
+    const accepted = (card.body.acceptance as { confirmed?: boolean }).confirmed === true
+    const outcome = (card.body.actualResult as { outcome?: string }).outcome
+    const acceptanceText = await tracked.page
+      .getByRole('region', { name: 'Приём задания' }).textContent()
+    const actionText = await tracked.page
+      .getByRole('region', { name: 'Требуемое действие' }).textContent()
+    const resultText = await tracked.page
+      .getByRole('region', { name: 'Фактический результат' }).textContent()
+    const successCount = await tracked.page.getByText('Исполнение завершилось успешно').count()
+    const doneCount = await tracked.page.getByText('Выполнено', { exact: true }).count()
+    const sendingCount = await tracked.page.getByText('Отправляется', { exact: true }).count()
+    const actualMatches = outcome === 'SUCCESS'
+      ? successCount === 1
+      : outcome === 'NOT_CONFIRMED' && resultText?.includes('Фактический результат ещё не получен') && successCount === 0
+    return Boolean(acceptanceText?.includes(accepted ? 'Приём подтверждён' : 'Приём ещё не подтверждён')
+      && actionText?.includes('Действий не требуется')
+      && actualMatches
+      && (accepted || outcome === 'SUCCESS'
+        ? doneCount === 1 && sendingCount === 0
+        : doneCount === 0 && sendingCount === 1))
+  }).toBe(true)
   await expect(
     tracked.page.getByRole('region', { name: 'История задания' }),
   ).toContainText('Задание создано')

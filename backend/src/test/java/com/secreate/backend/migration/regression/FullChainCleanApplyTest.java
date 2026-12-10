@@ -10,17 +10,18 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Чистое применение полной цепочки V1–V6 к пустой PostgreSQL 16: версии
- * накатываются по порядку, успешно и только один раз.
+ * Чистое применение полной цепочки V1–V7 к пустой PostgreSQL 16: версии
+ * накатываются по порядку, успешно и только один раз. V7 (WP-07-01) добавляет
+ * seed нагрузочных демонстрационных пользователей, новых таблиц не вводит.
  */
 class FullChainCleanApplyTest extends RegressionTestBase {
 
     @Test
-    void fullChainAppliesSixMigrationsInOrder() {
+    void fullChainAppliesSevenMigrationsInOrder() {
         MigrateResult result = migrateFullChain();
 
-        assertThat(result.migrationsExecuted).isEqualTo(6);
-        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3", "4", "5", "6");
+        assertThat(result.migrationsExecuted).isEqualTo(7);
+        assertThat(result.migrations.stream().map(m -> m.version)).containsExactly("1", "2", "3", "4", "5", "6", "7");
     }
 
     @Test
@@ -28,8 +29,8 @@ class FullChainCleanApplyTest extends RegressionTestBase {
         migrateFullChain();
 
         MigrationInfo[] applied = flyway.info().applied();
-        assertThat(applied).hasSize(6);
-        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3", "4", "5", "6");
+        assertThat(applied).hasSize(7);
+        assertThat(Stream.of(applied).map(i -> i.getVersion().getVersion())).containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(flyway.info().pending()).isEmpty();
     }
 

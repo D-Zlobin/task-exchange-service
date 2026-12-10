@@ -1,0 +1,22 @@
+{
+  "archive_created_at": "2026-12-09T23:08:16+03:00",
+  "blockers": [],
+  "cost": {
+    "currency": null,
+    "reason": "no billing export; cost is not estimated",
+    "status": "unavailable",
+    "value": null
+  },
+  "final_commit": "989b7b814a238d2802cf1871d412245276dca467",
+  "limitations": "limitations.md",
+  "package": "step7-session-delivery",
+  "registry_schema_version": 1,
+  "runs_total": 30,
+  "sanitization": {
+    "performed": true,
+    "report": "redactions.jsonl"
+  },
+  "schema_version": 1,
+  "sessions_exported": 21,
+  "sessions_total": 23
+}

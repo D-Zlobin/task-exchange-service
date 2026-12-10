@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secreate.local/load/schema/environment-manifest.schema.json",
+  "title": "P18 environment manifest",
+  "type": "object",
+  "required": [
+    "manifestVersion",
+    "kind",
+    "runId",
+    "collectedAt",
+    "reference",
+    "host",
+    "docker",
+    "images",
+    "containers",
+    "k6",
+    "dataset",
+    "network",
+    "referenceEquivalent",
+    "differencesFromReference"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "manifestVersion": { "const": "1" },
+    "kind": { "const": "p18-environment-manifest" },
+    "runId": { "type": "string", "minLength": 1 },
+    "collectedAt": { "type": "string", "format": "date-time" },
+    "reference": {
+      "type": "object",
+      "required": ["vcpus", "ramBytes", "diskRotational", "externalNetworkClosed", "sourceTaskCount"],
+      "additionalProperties": true,
+      "properties": {
+        "vcpus": { "type": "integer", "minimum": 1 },
+        "ramBytes": { "type": "integer", "minimum": 1 },
+        "diskRotational": { "type": "boolean" },
+        "externalNetworkClosed": { "type": "boolean" },
+        "sourceTaskCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "host": {
+      "type": "object",
+      "required": ["hostname", "cpu", "memory", "disks"],
+      "additionalProperties": true,
+      "properties": {
+        "hostname": { "type": "string" },
+        "os": { "type": "string" },
+        "cpu": {
+          "type": "object",
+          "required": ["model", "vcpus"],
+          "additionalProperties": true,
+          "properties": {
+            "model": { "type": "string" },
+            "vcpus": { "type": "integer", "minimum": 1 },
+            "bogomips": { "type": "string" }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "required": ["totalBytes"],
+          "additionalProperties": true,
+          "properties": {
+            "totalBytes": { "type": "integer", "minimum": 0 },
+            "availableBytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "disks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "rotational", "sizeBytes"],
+            "additionalProperties": true,
+            "properties": {
+              "name": { "type": "string" },
+              "rotational": { "type": "boolean" },
+              "model": { "type": "string" },
+              "sizeBytes": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "docker": {
+      "type": "object",
+      "required": ["serverVersion"],
+      "additionalProperties": true,
+      "properties": {
+        "serverVersion": { "type": "string" },
+        "composeVersion": { "type": "string" }
+      }
+    },
+    "images": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["service", "image", "imageId", "pinned"],
+        "additionalProperties": true,
+        "properties": {
+          "service": { "type": "string" },
+          "image": { "type": "string" },
+          "repoDigest": { "type": ["string", "null"] },
+          "imageId": { "type": "string" },
+          "pinned": { "type": "boolean" }
+        }
+      }
+    },
+    "containers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["service", "containerName"],
+        "additionalProperties": true,
+        "properties": {
+          "service": { "type": "string" },
+          "containerName": { "type": "string" },
+          "cpusLimit": { "type": ["number", "string"] },
+          "memoryBytesLimit": { "type": "integer", "minimum": 0 },
+          "restartPolicy": { "type": "string" }
+        }
+      }
+    },
+    "k6": {
+      "type": "object",
+      "required": ["image", "version", "scriptSha256"],
+      "additionalProperties": true,
+      "properties": {
+        "image": { "type": "string" },
+        "version": { "type": "string" },
+        "scriptSha256": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "dataset": {
+      "type": "object",
+          "required": ["manifestPath", "sha256", "datasetVersion", "seed", "sourceTaskCount"],
+      "additionalProperties": true,
+      "properties": {
+        "manifestPath": { "type": "string" },
+        "sha256": { "type": "string" },
+        "copiedTo": { "type": "string" },
+        "datasetVersion": { "type": "string" },
+        "seed": { "type": ["string", "integer"] },
+        "sourceTaskCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "network": {
+      "type": "object",
+      "required": ["composeProject", "networkName", "internal", "externalAccess"],
+      "additionalProperties": true,
+      "properties": {
+        "composeProject": { "type": "string" },
+        "networkName": { "type": "string" },
+        "subnet": { "type": "string" },
+        "internal": { "type": "boolean" },
+        "externalAccess": {
+          "type": "object",
+          "required": ["checked", "result"],
+          "additionalProperties": true,
+          "properties": {
+            "checked": { "type": "boolean" },
+            "method": { "type": ["string", "null"] },
+            "result": { "enum": ["blocked", "open", "unknown"] }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "referenceEquivalent": { "type": "boolean" },
+    "differencesFromReference": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

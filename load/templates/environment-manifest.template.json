@@ -1,0 +1,91 @@
+{
+  "manifestVersion": "1",
+  "kind": "p18-environment-manifest",
+  "runId": "<run-id: UTC timestamp + git short sha>",
+  "collectedAt": "<UTC ISO-8601>",
+  "reference": {
+    "description": "Эталонные условия измерения П18 (docs/spec/05-performance.md): 4 vCPU, 8 ГБ RAM, SSD, закрытая внешняя сеть, ровно 5000 исходных заданий, контейнеры по образам с фиксированными версиями.",
+    "vcpus": 4,
+    "ramBytes": 8589934592,
+    "diskRotational": false,
+    "externalNetworkClosed": true,
+    "sourceTaskCount": 5000
+  },
+  "host": {
+    "hostname": "<hostname>",
+    "os": "<uname -srvm>",
+    "cpu": {
+      "model": "<lscpu Model name>",
+      "vcpus": 0,
+      "bogomips": "<опционально>"
+    },
+    "memory": {
+      "totalBytes": 0,
+      "availableBytes": 0
+    },
+    "disks": [
+      {
+        "name": "<sda>",
+        "rotational": true,
+        "model": "<lsblk -d -o MODEL>",
+        "sizeBytes": 0
+      }
+    ]
+  },
+  "docker": {
+    "serverVersion": "<docker version --format server>",
+    "composeVersion": "<docker compose version --short>"
+  },
+  "images": [
+    {
+      "service": "<main-db|backend|emulator|frontend|k6>",
+      "image": "<repo:tag>",
+      "repoDigest": "<repo@sha256:... или null для локальных сборок>",
+      "imageId": "<sha256:...>",
+      "pinned": true
+    }
+  ],
+  "containers": [
+    {
+      "service": "<имя сервиса>",
+      "containerName": "<проект-сервис-1>",
+      "cpusLimit": "<число или 'unlimited'>",
+      "memoryBytesLimit": "<число или 0 для unlimited>",
+      "restartPolicy": "<unless-stopped>"
+    }
+  ],
+  "k6": {
+    "image": "grafana/k6@sha256:70af91f86cd8e142e0544a4edaf79835a80033f71974b92edd5ac36fd4442a7b",
+    "version": "<k6 version>",
+    "scriptSha256": {
+      "k6/p18-profile.js": "<sha256>",
+      "k6/accounts.js": "<sha256>",
+      "k6/uuid.js": "<sha256>",
+      "k6/preflight.js": "<sha256>"
+    }
+  },
+  "dataset": {
+    "manifestPath": "<путь к dataset manifest в репозитории>",
+    "sha256": "<sha256 скопированного manifest>",
+    "copiedTo": "<run-id>/input/dataset-manifest.json",
+    "datasetVersion": "<из dataset manifest>",
+    "seed": "<из dataset manifest>",
+    "sourceTaskCount": 5000
+  },
+  "network": {
+    "composeProject": "<project>",
+    "networkName": "<project>_default>",
+    "subnet": "<docker network inspect или 'unknown'>",
+    "internal": false,
+    "externalAccess": {
+      "checked": false,
+      "method": "<описание проверки закрытия внешней сети или null>",
+      "result": "<blocked|open|unknown>"
+    },
+    "notes": "<как обеспечено отсутствие внешней сети во время измерения>"
+  },
+  "referenceEquivalent": false,
+  "differencesFromReference": [
+    "<каждое расхождение с эталоном: CPU/RAM/disk/сеть/датасет/образы; пустой массив только при полном соответствии>"
+  ]
+}

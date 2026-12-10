@@ -1,0 +1,95 @@
+{
+  "description": "Машинный контракт демонстрационного датасета Secreate (WP-07-01). Это schema/template: фиксирует структуру фактического manifest и ожидаемые стабильные значения datasetVersion=1. Фактические manifests записываются seed_demo_dataset.py в каталог запуска (--results-dir) как dataset-manifest.json; их canonical-раздел не содержит run-specific времени и совпадает между двумя независимыми чистыми запусками с одинаковым seed.",
+  "contractVersion": 1,
+  "datasetVersion": 1,
+  "seed": 1,
+  "sourceTaskCount": 5000,
+  "categoryDistribution": {
+    "pending_send": 400,
+    "pending_retry": 500,
+    "pending_result": 700,
+    "action_required": 250,
+    "action_required_origin": 150,
+    "corrected_copy_success": 150,
+    "success_simple": 1300,
+    "success_after_retry": 400,
+    "success_duplicates": 200,
+    "failure_actual": 350,
+    "corrected_failure": 100,
+    "failure_then_success": 100,
+    "manually_closed_no_acceptance": 150,
+    "manually_closed_accepted": 100,
+    "manually_closed_late_success": 100,
+    "manually_closed_after_failure": 50
+  },
+  "loadUsersContract": {
+    "initiators": ["load-initiator-01…load-initiator-14 (14 штук, роль INITIATOR)"],
+    "operators": ["load-operator-01…load-operator-04 (4 штуки, роль OPERATOR)"],
+    "managers": ["load-manager-01…load-manager-02 (2 штуки, роль MANAGER)"],
+    "ownerIncluded": false,
+    "source": "backend/src/main/resources/db/migration/V7__seed_load_demo_users.sql"
+  },
+  "expectedStableCounts": {
+    "main": {
+      "tasks": 5000,
+      "creationKeys": 5000,
+      "deliveryQueue": 5000,
+      "deliveryOperations": "плановое значение из canonical.counts (seed=1: 6136; стабильно для пары (datasetVersion, seed))",
+      "receivedResults": "seed=1: 3156",
+      "manualClosures": 400,
+      "correctedCopies": 150,
+      "actualSuccessReportRows": 2250,
+      "inboundErrors": 24,
+      "exchangeStateDistribution": {
+        "PENDING_SEND": 400,
+        "PENDING_RETRY": 500,
+        "PENDING_RESULT": 700,
+        "ACTION_REQUIRED": 400,
+        "MANUALLY_CLOSED": 400,
+        "PROCESSING_COMPLETED": 2600
+      }
+    },
+    "emulator": {
+      "externalTasks": "seed=1: 4529",
+      "incomingOperations": "равно main.deliveryOperations",
+      "executions": "seed=1: 3550 (ровно одно исполнение на обработанное задание)",
+      "results": "seed=1: 3750",
+      "correctedResults": 200
+    }
+  },
+  "canonicalSection": {
+    "datasetVersion": "число, равно contractVersion датасета",
+    "seed": "число, переданное генератору",
+    "sourceTaskCount": 5000,
+    "categoryDistribution": "словарь имя→число, равен categoryDistribution контракта",
+    "categoryCounts": "фактическое распределение генератора, равно categoryDistribution",
+    "loadUsers": "перечни логинов трёх ролей",
+    "counts": "ожидаемые counts обеих БД по плану",
+    "verifiedContentHashSeed1": "sha256:a99bd55b1e40661f59b92537792ae660a9899b1c81aefe76621ac092743a2982",
+    "hashes": {
+      "taskIds": "sha256:<hex> отсортированного множества UUID заданий",
+      "operationIds": "sha256:<hex> отсортированного множества UUID операций доставки",
+      "resultIds": "sha256:<hex> отсортированного множества UUID результатов",
+      "receipts": "sha256:<hex> множества записей получения (task, receive_sequence, result_id, outcome)"
+    },
+    "contentHash": "sha256:<hex> канонического JSON canonical-раздела; равен между двумя чистыми запусками с одинаковым seed и не зависит от времени запуска"
+  },
+  "environmentSection": {
+    "note": "run-specific, не входит в сверку двух запусков",
+    "composeProject": "имя Compose-проекта",
+    "mainService": "имя сервиса основной БД",
+    "emulatorService": "имя сервиса БД эмулятора",
+    "baseTime": "ISO-8601 якоря времени генерации",
+    "appliedAt": "ISO-8601 времени применения"
+  },
+  "verificationSection": "полный результат verify_demo_dataset.py: {total, passed, failed, checks[]}; failed обязан быть 0",
+  "invariants": [
+    "основной реестр содержит ровно 5000 исходных заданий до начала нагрузки",
+    "идентификаторы и связи воспроизводимы по datasetVersion/seed (детерминированные UUID)",
+    "отчёт фактического успеха согласован с актуальным результатом (указатель latest_received_result_id)",
+    "операции и исполнения эмулятора не противоречат внутренней истории (1:1 по operation_id, correlation ID, одно исполнение на задание)",
+    "повторный seed не создаёт дублей и возвращает фактические counts",
+    "повторный seed не откатывает живое состояние эмулятора: external_task.status/latest_result_seq обновляются только при NULL или более старом live latest_result_seq (монотонный guard, WP-07-F1)",
+    "категории ожидания (PENDING_SEND/PENDING_RETRY) не захватываются планировщиком во время проверок (next_attempt_at в будущем относительно применения)"
+  ]
+}
