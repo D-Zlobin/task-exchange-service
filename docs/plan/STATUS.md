@@ -15,10 +15,10 @@
 
 ## Текущее состояние
 
-- Фаза: **шаг 7 завершён; следующий шаг 8**. WP-07-01…09 и WP-07-F1/F2 приняты. Исходный HEAD `989b7b814a238d2802cf1871d412245276dca467`; изменения шага 7 не коммитились, итоговый hash должен зафиксировать шаг 8.
+- Фаза: **шаг 8, волна 8A**. WP-07-01…09 и WP-07-F1/F2 приняты; состояние шага 7 зафиксировано коммитом `c4010021f31157c3a729400feed6f09851ac2c90`. Волна 8A использует чистые checkout текущего release candidate; его полный SHA сохраняется во внешних evidence-файлах каждого пакета.
 - Реализация: V7 20 load-пользователей, versioned generator 5000, k6, П01/drain, отчёты и очищенная session-поставка. Монотонный reseed и UI polling race исправлены; production-бизнес-логика не изменена.
-- Активная волна: **нет**. `wp07-09-full-3`: полный П01–П19 passed, 26/561/316/601/94, skipped=0, новый П18+drain и независимый П01 repeat passed, все runner/cleanup rc=0, missing=[].
-- Следующий шаг: шаг 8 выполняет финальную чистую приёмку на итоговом коммите, двойной прогон, проверку поставки и полный hash. Входы: [фактическая сводка](steps/07-results.md), [demo runbook](steps/07-demo-runbook.md), [session registry](steps/07-session-delivery.md), полный manifest `e2e/test-results/step7/full-regression/wp07-09-full-3/manifest.json`.
+- Активная волна: **8A**. Готовятся независимые WP-08-01…05 на чистых checkout одного SHA; WP-08-06/07 будут запущены последовательно только после закрытия всех замечаний и фиксации release candidate.
+- Следующий шаг: завершить WP-08-01…05, устранить найденные дефекты и сформировать release candidate для двух полных прогонов П01–П19. Входы: [фактическая сводка](steps/07-results.md), [demo runbook](steps/07-demo-runbook.md), [session registry](steps/07-session-delivery.md), полный manifest `e2e/test-results/step7/full-regression/wp07-09-full-3/manifest.json`.
 - Ограничения: П18 выполнен на 12 vCPU/30.3 GiB/rotational, `referenceEquivalent=false`; это не эквивалент 4 vCPU/8 ГБ/SSD. Активная сессия шага 7 требует финального экспорта после закрытия; исходный audit validator 19/20 сохранён, очищенная поставка 12/12. `lastSuccessfulReadAt` остаётся в памяти backend, highlight читает страницы. Все красные попытки сохранены.
 - Последняя интеграционная проверка: WP-07-09 — **полный П01–П19 passed**. П18 `wp07-09-full-3-p18`: 15.00 мин, 8978 ops, 0 errors, p95 read/create 10.610/7.770 мс; 2701 создание сохранено и исполнено, lost=0, дублей=0, async p95=972.732 мс отдельно. E2E typecheck, syntax, selfcheck 8/8, delivery 12/12 и `git diff --check` зелёные.
 - Предыдущая интеграционная проверка: WP-06-10 — два независимых доступных профиля 26/559/316/601/94, skipped=0, cleanup rc=0; readiness `passed`, полный П01/П18/П19 тогда оставались открыты.
@@ -74,6 +74,11 @@
 | WP-07-F1 | `done` | Монотонный reseed только seeded result IDs + горизонт 30–90 минут; static 8/8, живой П01 `wp07-f1-clean-3` passed, guard 2/2, cleanup=0; красные probe сохранены |
 | WP-07-F2 | `done` | Полный `full-2`: 93/94 E2E, доказана гонка API snapshot→UI polling; helper сравнивает UI со свежим server state, профиль 7/7, typecheck/cleanup зелёные |
 | WP-07-09 | `done` | `wp07-09-full-3`: П01–П19 passed, 26/561/316/601/94, skipped=0, П18+drain и repeat passed, rc/cleanup=0, missing=[]; прежние красные попытки сохранены |
+| WP-08-01 | `ready` | Целостность и воспроизводимость сборки; read-only checkout `e2e/test-results/step8/worktrees/wp08-01`, evidence `e2e/test-results/step8/wp08-01/` |
+| WP-08-02 | `ready` | Схемы, данные и доступы; read-only checkout `e2e/test-results/step8/worktrees/wp08-02`, Compose `secreate-s8a-db`, evidence `e2e/test-results/step8/wp08-02/` |
+| WP-08-03 | `ready` | Чистая демонстрация по документации; read-only checkout `e2e/test-results/step8/worktrees/wp08-03`, Compose `secreate-s8a-demo`, evidence `e2e/test-results/step8/wp08-03/` |
+| WP-08-04 | `ready` | Сессионные материалы и отсутствие секретов; read-only checkout `e2e/test-results/step8/worktrees/wp08-04`, evidence `e2e/test-results/step8/wp08-04/` |
+| WP-08-05 | `ready` | Матрица П01–П19 и документация; read-only checkout `e2e/test-results/step8/worktrees/wp08-05`, evidence `e2e/test-results/step8/wp08-05/` |
 
 Интегрированы основная V1–V7 и эмулятор V1–V4. V6 добавляет публичный UUID входящих ошибок, V7 — 20 нагрузочных демонстрационных пользователей, V4 эмулятора — ссылки автоматической доставки в аудите как `NOT VALID` без backfill. Существующие миграции не изменены. В каждом UI используются `react-router-dom` 7.18.7 и генератор `openapi-typescript` 7.8.0; сгенерированный файл проверяется отдельной npm-командой `types:check`.
 
