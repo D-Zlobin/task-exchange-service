@@ -99,8 +99,8 @@ check_databases() {
   [[ $(docker exec "$main_id" psql -U "${MAIN_DB_USER:-secreate}" -d "$main_db" -tAc 'SHOW server_version') == 16.* ]]
   [[ $(docker exec "$emulator_id" psql -U "${EMULATOR_DB_USER:-secreate}" -d "$emulator_db" -tAc 'SHOW server_version') == 16.* ]]
 
-  [[ $(docker exec "$main_id" psql -U "${MAIN_DB_USER:-secreate}" -d "$main_db" -tAc "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success") == '1,2,3' ]]
-  [[ $(docker exec "$emulator_id" psql -U "${EMULATOR_DB_USER:-secreate}" -d "$emulator_db" -tAc "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success") == '1,2' ]]
+  [[ $(docker exec "$main_id" psql -U "${MAIN_DB_USER:-secreate}" -d "$main_db" -tAc "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success") == '1,2,3,4,5,6,7' ]]
+  [[ $(docker exec "$emulator_id" psql -U "${EMULATOR_DB_USER:-secreate}" -d "$emulator_db" -tAc "SELECT string_agg(version, ',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success") == '1,2,3,4' ]]
   [[ $(docker exec "$main_id" psql -U "${MAIN_DB_USER:-secreate}" -d "$main_db" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('users', 'tasks', 'delivery_queue', 'received_results', 'inbound_errors', 'task_history')") == 6 ]]
   [[ $(docker exec "$emulator_id" psql -U "${EMULATOR_DB_USER:-secreate}" -d "$emulator_db" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('owner_account', 'external_task', 'incoming_operation', 'execution', 'result', 'delivery_command', 'delivery_attempt', 'scenario_state', 'idempotency_key', 'external_audit')") == 10 ]]
   [[ $(docker exec "$emulator_id" psql -U "${EMULATOR_DB_USER:-secreate}" -d "$emulator_db" -tAc "SELECT active_preset FROM scenario_state WHERE id = 1") == 'NORMAL' ]]

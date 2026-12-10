@@ -14,7 +14,7 @@ MAIN_DB_PORT="${MAIN_DB_PORT:?Задайте свободный MAIN_DB_PORT}"
 EMULATOR_DB_PORT="${EMULATOR_DB_PORT:?Задайте свободный EMULATOR_DB_PORT}"
 
 [[ "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]] || { echo 'Некорректный P01_RUN_ID' >&2; exit 2; }
-[[ "$PROJECT" =~ ^secreate-s7[a-z0-9_-]*$ ]] || { echo 'P01_PROJECT должен начинаться с secreate-s7' >&2; exit 2; }
+[[ "$PROJECT" =~ ^(secreate-s7|secreate-s8)[a-z0-9_-]*$ ]] || { echo 'P01_PROJECT должен начинаться с secreate-s7 или secreate-s8' >&2; exit 2; }
 [[ ! -e "$RUN_DIR" ]] || { echo "Результаты уже существуют: $RUN_DIR" >&2; exit 2; }
 mkdir -p "$RUN_DIR"
 export BACKEND_PORT EMULATOR_PORT FRONTEND_PORT MAIN_DB_PORT EMULATOR_DB_PORT

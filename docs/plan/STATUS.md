@@ -15,11 +15,11 @@
 
 ## Текущее состояние
 
-- Фаза: **шаг 8, волна 8A**. WP-07-01…09 и WP-07-F1/F2 приняты; состояние шага 7 зафиксировано коммитом `c4010021f31157c3a729400feed6f09851ac2c90`. Волна 8A использует чистые checkout текущего release candidate; его полный SHA сохраняется во внешних evidence-файлах каждого пакета.
+- Фаза: **шаг 8, повторная волна 8A после WP-08-F1**. Начальные reviews на `d7638896a1ecb1fbf91131608da8410509481194` выявили два дефекта test harness: устаревшие версии Flyway в smoke и запрет project prefix `secreate-s8` в П01. Оба исправлены и профильно проверены; новый release candidate фиксируется интеграционным коммитом, обязательные проверки повторяются на его полном SHA.
 - Реализация: V7 20 load-пользователей, versioned generator 5000, k6, П01/drain, отчёты и очищенная session-поставка. Монотонный reseed и UI polling race исправлены; production-бизнес-логика не изменена.
-- Активная волна: **8A**. Готовятся независимые WP-08-01…05 на чистых checkout одного SHA; WP-08-06/07 будут запущены последовательно только после закрытия всех замечаний и фиксации release candidate.
-- Следующий шаг: завершить WP-08-01…05, устранить найденные дефекты и сформировать release candidate для двух полных прогонов П01–П19. Входы: [фактическая сводка](steps/07-results.md), [demo runbook](steps/07-demo-runbook.md), [session registry](steps/07-session-delivery.md), полный manifest `e2e/test-results/step7/full-regression/wp07-09-full-3/manifest.json`.
-- Ограничения: П18 выполнен на 12 vCPU/30.3 GiB/rotational, `referenceEquivalent=false`; это не эквивалент 4 vCPU/8 ГБ/SSD. Активная сессия шага 7 требует финального экспорта после закрытия; исходный audit validator 19/20 сохранён, очищенная поставка 12/12. `lastSuccessfulReadAt` остаётся в памяти backend, highlight читает страницы. Все красные попытки сохранены.
+- Активная волна: **8A повтор**. Начальные WP-08-02…05 дали passed, WP-08-01 — failed только по smoke; WP-08-F1A/F1B зелёные. Все пять reviews повторяются на новом SHA, результаты прежнего SHA сохранены как история и не используются для финального pass.
+- Следующий шаг: получить зелёные повторные WP-08-01…05 на новом release candidate, затем последовательно выполнить WP-08-06/07. После них — независимое сравнение WP-08-08 и внешняя поставка WP-08-09.
+- Ограничения: П18 выполнен на 12 vCPU/30.3 GiB/rotational, `referenceEquivalent=false`; это не эквивалент 4 vCPU/8 ГБ/SSD. Сессия шага 7 экспортирована после закрытия и прошла санитайзер; активная сессия шага 8 ждёт финального экспорта после закрытия. Исходный audit validator 19/20 сохранён из-за secret-паттерна в локальном raw, очищенная пересборка 12/12. `lastSuccessfulReadAt` остаётся в памяти backend, highlight читает страницы. Все красные попытки сохранены.
 - Последняя интеграционная проверка: WP-07-09 — **полный П01–П19 passed**. П18 `wp07-09-full-3-p18`: 15.00 мин, 8978 ops, 0 errors, p95 read/create 10.610/7.770 мс; 2701 создание сохранено и исполнено, lost=0, дублей=0, async p95=972.732 мс отдельно. E2E typecheck, syntax, selfcheck 8/8, delivery 12/12 и `git diff --check` зелёные.
 - Предыдущая интеграционная проверка: WP-06-10 — два независимых доступных профиля 26/559/316/601/94, skipped=0, cleanup rc=0; readiness `passed`, полный П01/П18/П19 тогда оставались открыты.
 - Предыдущая интеграционная проверка: WP-05-09 — **94/94 и 94/94**, skipped=0 в обоих чистых проектах `secreate-s5-r1`/`secreate-s5-r2`, все строки П01–П17 `passed`; E2E typecheck, Bash/Node syntax и `git diff --check` зелёные. WP-05-F1 — профиль 13/13; первая красная попытка 91/94 сохранена в `e2e/test-results/step5-attempts/`.
@@ -74,11 +74,13 @@
 | WP-07-F1 | `done` | Монотонный reseed только seeded result IDs + горизонт 30–90 минут; static 8/8, живой П01 `wp07-f1-clean-3` passed, guard 2/2, cleanup=0; красные probe сохранены |
 | WP-07-F2 | `done` | Полный `full-2`: 93/94 E2E, доказана гонка API snapshot→UI polling; helper сравнивает UI со свежим server state, профиль 7/7, typecheck/cleanup зелёные |
 | WP-07-09 | `done` | `wp07-09-full-3`: П01–П19 passed, 26/561/316/601/94, skipped=0, П18+drain и repeat passed, rc/cleanup=0, missing=[]; прежние красные попытки сохранены |
-| WP-08-01 | `ready` | Целостность и воспроизводимость сборки; read-only checkout `e2e/test-results/step8/worktrees/wp08-01`, evidence `e2e/test-results/step8/wp08-01/` |
-| WP-08-02 | `ready` | Схемы, данные и доступы; read-only checkout `e2e/test-results/step8/worktrees/wp08-02`, Compose `secreate-s8a-db`, evidence `e2e/test-results/step8/wp08-02/` |
-| WP-08-03 | `ready` | Чистая демонстрация по документации; read-only checkout `e2e/test-results/step8/worktrees/wp08-03`, Compose `secreate-s8a-demo`, evidence `e2e/test-results/step8/wp08-03/` |
-| WP-08-04 | `ready` | Сессионные материалы и отсутствие секретов; read-only checkout `e2e/test-results/step8/worktrees/wp08-04`, evidence `e2e/test-results/step8/wp08-04/` |
-| WP-08-05 | `ready` | Матрица П01–П19 и документация; read-only checkout `e2e/test-results/step8/worktrees/wp08-05`, evidence `e2e/test-results/step8/wp08-05/` |
+| WP-08-01 | `in_progress` | Повтор целостности/сборки после F1; исходный review: 561/316/390/211 зелёные, smoke failed по версиям Flyway |
+| WP-08-02 | `in_progress` | Повтор схем/данных/доступов после F1; исходный review passed 15/15, обнаружен guard prefix П01 |
+| WP-08-03 | `in_progress` | Повтор чистой демонстрации; исходный review passed 16/16 и Chromium 8/8 без production-дефектов |
+| WP-08-04 | `in_progress` | Повтор session delivery; исходный review passed 21/21, очищенная пересборка 12/12, raw validator 19/20 сохранён |
+| WP-08-05 | `in_progress` | Повтор матрицы П01–П19; исходный review passed 18/18, матрица полна, скрытых skip нет |
+| WP-08-F1A | `done` | Smoke ожидает точные main V1–V7/emulator V1–V4; полный живой smoke 7/7 rc=0, cleanup подтверждён |
+| WP-08-F1B | `done` | П01 разрешает только prefixes secreate-s7/s8; полный П01 26/26×3, 5000, guard 2/2, negative rc=2, cleanup=0 |
 
 Интегрированы основная V1–V7 и эмулятор V1–V4. V6 добавляет публичный UUID входящих ошибок, V7 — 20 нагрузочных демонстрационных пользователей, V4 эмулятора — ссылки автоматической доставки в аудите как `NOT VALID` без backfill. Существующие миграции не изменены. В каждом UI используются `react-router-dom` 7.18.7 и генератор `openapi-typescript` 7.8.0; сгенерированный файл проверяется отдельной npm-командой `types:check`.
 
